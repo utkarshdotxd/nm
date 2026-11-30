@@ -12,3 +12,6 @@ web/e2e/support/leaked-databases.txt
 *.key
 
 .worktrees/
+
+# local agent notes
+AGENTS.md
