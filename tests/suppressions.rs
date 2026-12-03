@@ -4,8 +4,8 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::workspaces::roles::Role;
-use nm::{crypto::suppression_hmac, suppressions::is_suppressed, users::normalize_email};
+use paperwing::workspaces::roles::Role;
+use paperwing::{crypto::suppression_hmac, suppressions::is_suppressed, users::normalize_email};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -605,7 +605,7 @@ async fn an_operator_setting_or_ending_a_workspace_wide_opt_out_writes_a_consent
 
 use std::time::Duration;
 
-use nm::{
+use paperwing::{
     config::SecretKey,
     crypto::secrets::Secrets,
     suppressions::{lift_unsubscribed_list, unsubscribe_list},

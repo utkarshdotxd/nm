@@ -21,7 +21,7 @@ use std::time::Duration;
 use axum::http::StatusCode;
 use chrono::Utc;
 use common::{PW, TestApp, create_user, create_workspace};
-use nm::public::token::{Purpose, Token, issue};
+use paperwing::public::token::{Purpose, Token, issue};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -276,7 +276,7 @@ async fn erasing_a_contact_and_deleting_a_list_do_not_deadlock(pool: PgPool) {
     let mut probe = pool.acquire().await.expect("a probe connection");
     let first = lists[0];
     let mut conn = pool.acquire().await.unwrap();
-    nm::suppressions::unsubscribe_list(
+    paperwing::suppressions::unsubscribe_list(
         &mut conn,
         &fx.app.state.secrets,
         fx.workspace,
@@ -332,7 +332,7 @@ async fn a_re_tick_and_a_rename_do_not_deadlock(pool: PgPool) {
     let mut probe = pool.acquire().await.expect("a probe connection");
     let first = lists[0];
     let mut conn = pool.acquire().await.unwrap();
-    nm::suppressions::unsubscribe_list(
+    paperwing::suppressions::unsubscribe_list(
         &mut conn,
         &fx.app.state.secrets,
         fx.workspace,
@@ -480,9 +480,9 @@ async fn a_form_submission_and_a_list_deletion_do_not_collide(pool: PgPool) {
         .expect("form list");
 
     // The route's own first lock, derived the way `suppressions::lock_address` derives it.
-    let hmac = nm::crypto::suppression_hmac(
+    let hmac = paperwing::crypto::suppression_hmac(
         &fx.app.state.secrets,
-        &nm::users::normalize_email("new@ex.test").unwrap(),
+        &paperwing::users::normalize_email("new@ex.test").unwrap(),
     );
     let key = i64::from_be_bytes(hmac[..8].try_into().unwrap());
     let mut held = pool.begin().await.unwrap();
@@ -776,7 +776,7 @@ async fn a_list_deletion_and_a_rename_do_not_deadlock(pool: PgPool) {
     let mut probe = pool.acquire().await.expect("a probe connection");
     let first = lists[0];
     let mut conn = pool.acquire().await.unwrap();
-    nm::suppressions::unsubscribe_list(
+    paperwing::suppressions::unsubscribe_list(
         &mut conn,
         &fx.app.state.secrets,
         fx.workspace,
@@ -828,7 +828,7 @@ async fn a_list_deletion_and_a_re_tick_do_not_deadlock(pool: PgPool) {
     let mut probe = pool.acquire().await.expect("a probe connection");
     let first = lists[0];
     let mut conn = pool.acquire().await.unwrap();
-    nm::suppressions::unsubscribe_list(
+    paperwing::suppressions::unsubscribe_list(
         &mut conn,
         &fx.app.state.secrets,
         fx.workspace,
@@ -1340,7 +1340,7 @@ const DEBIT: &str = "insert into relay_buckets (relay_id, workspace_id, tokens, 
 /// deadlock. This is the whole enforcement of "keep this in step".
 #[test]
 fn debit_is_the_statement_take_runs() {
-    assert_eq!(DEBIT, nm::relay::bucket::TAKE);
+    assert_eq!(DEBIT, paperwing::relay::bucket::TAKE);
 }
 
 fn sqlstate(err: &sqlx::Error) -> String {
@@ -1712,13 +1712,13 @@ async fn a_bucket_drain_takes_no_lock_on_its_relay(pool: PgPool) {
 
     let control = tokio::spawn({
         let pool = pool.clone();
-        async move { nm::relay::bucket::take(&pool, ws, first_take, 60, 10).await }
+        async move { paperwing::relay::bucket::take(&pool, ws, first_take, 60, 10).await }
     });
     settle(&mut probe, 1).await;
 
     tokio::time::timeout(
         Duration::from_secs(10),
-        nm::relay::bucket::drain(&pool, relay, Duration::from_secs(60)),
+        paperwing::relay::bucket::drain(&pool, relay, Duration::from_secs(60)),
     )
     .await
     .expect("the drain blocked behind an exclusive lock on its relay row: `relays` IS a lock class")
@@ -2018,8 +2018,8 @@ async fn held_message(
     workspace: Uuid,
     campaign: Uuid,
     lease: &str,
-) -> nm::campaign::queue::Claimed {
-    let m = nm::campaign::queue::Claimed {
+) -> paperwing::campaign::queue::Claimed {
+    let m = paperwing::campaign::queue::Claimed {
         id: Uuid::now_v7(),
         workspace_id: workspace,
         campaign_id: campaign,
@@ -2099,10 +2099,10 @@ async fn a_launch_batch_and_a_pause_do_not_deadlock(pool: PgPool) {
 
     for batch_first in [true, false] {
         let (campaign, job) = launching_campaign(&pool, fx.workspace, &lists).await;
-        let c = nm::campaign::load(&pool, fx.workspace, campaign)
+        let c = paperwing::campaign::load(&pool, fx.workspace, campaign)
             .await
             .expect("the campaign");
-        let r = nm::campaign::launch::Resolution::load(&pool, &c, job)
+        let r = paperwing::campaign::launch::Resolution::load(&pool, &c, job)
             .await
             .expect("the resolution");
         let admin = signed_in(&pool).await;
@@ -2114,7 +2114,7 @@ async fn a_launch_batch_and_a_pause_do_not_deadlock(pool: PgPool) {
         let held = wedge_campaign(&pool, campaign).await;
         let batch = {
             let pool = pool.clone();
-            async move { nm::campaign::launch::resolve_batch(&pool, &r, None).await }
+            async move { paperwing::campaign::launch::resolve_batch(&pool, &r, None).await }
         };
         let pause = async move { admin.post(&path).await };
         let (batch, pause) = if batch_first {
@@ -2176,16 +2176,16 @@ async fn an_outcome_flush_and_a_pause_do_not_deadlock(pool: PgPool) {
         let flush = {
             let (pool, secrets) = (pool.clone(), std::sync::Arc::clone(&fx.app.state.secrets));
             async move {
-                let sent = nm::campaign::queue::Verdict::Sent {
+                let sent = paperwing::campaign::queue::Verdict::Sent {
                     relay: Uuid::now_v7(),
                     response: "250 2.0.0 Ok".to_owned(),
                 };
-                nm::campaign::queue::record(&pool, &secrets, &[(m, sent)]).await
+                paperwing::campaign::queue::record(&pool, &secrets, &[(m, sent)]).await
             }
         };
         let pause = {
             let pool = pool.clone();
-            async move { nm::campaign::send::system_pause(&pool, campaign, REASON).await }
+            async move { paperwing::campaign::send::system_pause(&pool, campaign, REASON).await }
         };
         let (flush, pause) = if flush_first {
             let f = tokio::spawn(flush);
@@ -2262,16 +2262,16 @@ async fn an_outcome_flush_and_a_sweep_of_the_same_message_count_it_once(pool: Pg
         let flush = {
             let (pool, secrets) = (pool.clone(), std::sync::Arc::clone(&fx.app.state.secrets));
             async move {
-                let sent = nm::campaign::queue::Verdict::Sent {
+                let sent = paperwing::campaign::queue::Verdict::Sent {
                     relay: Uuid::now_v7(),
                     response: "250 2.0.0 Ok".to_owned(),
                 };
-                nm::campaign::queue::record(&pool, &secrets, &[(m, sent)]).await
+                paperwing::campaign::queue::record(&pool, &secrets, &[(m, sent)]).await
             }
         };
         let sweep = {
             let pool = pool.clone();
-            async move { nm::campaign::queue::sweep(&pool).await }
+            async move { paperwing::campaign::queue::sweep(&pool).await }
         };
         if sweep_first {
             let s = tokio::spawn(sweep);
@@ -2335,13 +2335,16 @@ async fn two_sweeps_at_once_fail_each_exhausted_message_once(pool: PgPool) {
     let held = wedge_campaign(&pool, campaign).await;
     let first = tokio::spawn({
         let pool = pool.clone();
-        async move { nm::campaign::queue::sweep(&pool).await }
+        async move { paperwing::campaign::queue::sweep(&pool).await }
     });
     settle(&mut probe, 1).await;
-    let second = tokio::time::timeout(Duration::from_secs(10), nm::campaign::queue::sweep(&pool))
-        .await
-        .expect("the second sweep waited on messages the first holds")
-        .expect("the second sweep");
+    let second = tokio::time::timeout(
+        Duration::from_secs(10),
+        paperwing::campaign::queue::sweep(&pool),
+    )
+    .await
+    .expect("the second sweep waited on messages the first holds")
+    .expect("the second sweep");
     assert_eq!(second, 0, "the second sweep took rows the first holds");
 
     held.commit().await.expect("release the wedge");
@@ -2362,8 +2365,8 @@ async fn two_sweeps_at_once_fail_each_exhausted_message_once(pool: PgPool) {
 // start, and releases it with the first arrival at the head of the queue.
 
 /// A hard bounce for `email`, as the send loop records one.
-fn bounce(email: &str) -> nm::campaign::queue::Verdict {
-    nm::campaign::queue::Verdict::Bounced {
+fn bounce(email: &str) -> paperwing::campaign::queue::Verdict {
+    paperwing::campaign::queue::Verdict::Bounced {
         reason: "permanent error (550): 5.1.1 <recipient>: no such user".to_owned(),
         email: email.to_owned(),
     }
@@ -2373,10 +2376,10 @@ fn bounce(email: &str) -> nm::campaign::queue::Verdict {
 /// this returns ends.
 async fn wedge_address(
     pool: &PgPool,
-    secrets: &nm::crypto::secrets::Secrets,
+    secrets: &paperwing::crypto::secrets::Secrets,
     email: &str,
 ) -> sqlx::Transaction<'static, sqlx::Postgres> {
-    let hmac = nm::crypto::suppression_hmac(secrets, email);
+    let hmac = paperwing::crypto::suppression_hmac(secrets, email);
     let key = i64::from_be_bytes(hmac[..8].try_into().expect("32 bytes"));
     let mut held = pool.begin().await.unwrap();
     sqlx::query("select pg_advisory_xact_lock($1)")
@@ -2420,7 +2423,7 @@ async fn two_flushes_bouncing_the_same_addresses_in_opposite_orders_both_commit(
     for (waiting, outcomes) in (1..).zip(flushes) {
         let (pool, secrets) = (pool.clone(), std::sync::Arc::clone(&secrets));
         running.push(tokio::spawn(async move {
-            nm::campaign::queue::record(&pool, &secrets, &outcomes).await
+            paperwing::campaign::queue::record(&pool, &secrets, &outcomes).await
         }));
         settle(&mut probe, waiting).await;
     }
@@ -2478,8 +2481,12 @@ async fn a_bounce_flush_and_a_one_click_for_the_same_address_both_commit(pool: P
         let flush = {
             let (pool, secrets) = (pool.clone(), std::sync::Arc::clone(&secrets));
             async move {
-                nm::campaign::queue::record(&pool, &secrets, &[(m, bounce("ada@example.com"))])
-                    .await
+                paperwing::campaign::queue::record(
+                    &pool,
+                    &secrets,
+                    &[(m, bounce("ada@example.com"))],
+                )
+                .await
             }
         };
         let one_click = {

@@ -21,7 +21,7 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./support/server";
 
 /**
  * Its own per-IP rate-limit budget. The whole suite shares one server on 127.0.0.1, and the
- * public pages are limited per IP — see the `NM_TRUST_PROXY_HEADERS` comment in
+ * public pages are limited per IP — see the `PAPERWING_TRUST_PROXY_HEADERS` comment in
  * `support/server.ts`. This file spends **four** of `PUBLIC_PER_MINUTE`'s 60 against this
  * address: a page view and a submission, twice.
  */

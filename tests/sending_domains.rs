@@ -31,7 +31,7 @@ use hickory_resolver::{
         },
     },
 };
-use nm::{sending_domains::dns, workspaces::roles::Role};
+use paperwing::{sending_domains::dns, workspaces::roles::Role};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::net::UdpSocket;
@@ -190,7 +190,7 @@ fn der(pem: &str) -> Vec<u8> {
 
 /// The base64 `p=` the key signs with, as the DKIM record publishes it.
 fn published_p(pem: &str) -> String {
-    nm::mail::dkim::public_key_p(&nm::mail::dkim::key_from_pem(pem).unwrap())
+    paperwing::mail::dkim::public_key_p(&paperwing::mail::dkim::key_from_pem(pem).unwrap())
 }
 
 /// Every form the key takes on its way through: the whole base64 of the DER, and one line of the
@@ -264,7 +264,7 @@ async fn add_domain(t: &Tenant, v: Value) -> Uuid {
 }
 
 async fn stored_key(t: &Tenant, id: Uuid) -> Option<Vec<u8>> {
-    nm::sending_domains::dkim_private_key(&t.admin.pool, &t.admin.state.secrets, t.id, id)
+    paperwing::sending_domains::dkim_private_key(&t.admin.pool, &t.admin.state.secrets, t.id, id)
         .await
         .unwrap()
 }
@@ -454,27 +454,32 @@ async fn the_key_round_trips_through_secrets_and_stays_in_its_workspace(pool: Pg
 
     // Scoped by workspace like every read: another workspace's id finds nothing.
     let other = tenant(&pool, "globex").await;
-    let err =
-        nm::sending_domains::dkim_private_key(&pool, &t.admin.state.secrets, other.id, keyed).await;
-    assert!(matches!(err, Err(nm::error::ApiError::NotFound)));
+    let err = paperwing::sending_domains::dkim_private_key(
+        &pool,
+        &t.admin.state.secrets,
+        other.id,
+        keyed,
+    )
+    .await;
+    assert!(matches!(err, Err(paperwing::error::ApiError::NotFound)));
 
     // `for_domain` is the campaign's question: this workspace's domain by name, in any case, and
     // never another workspace's.
-    let found = nm::sending_domains::for_domain(&pool, t.id, "EXAMPLE.com")
+    let found = paperwing::sending_domains::for_domain(&pool, t.id, "EXAMPLE.com")
         .await
         .unwrap()
         .expect("found regardless of case");
     assert_eq!((found.id, found.domain.as_str()), (keyed, "example.com"));
-    assert_eq!(found.signing, nm::sending_domains::Signing::App);
+    assert_eq!(found.signing, paperwing::sending_domains::Signing::App);
     assert_eq!(found.dkim_selector, "nm1");
     assert!(
-        nm::sending_domains::for_domain(&pool, other.id, "example.com")
+        paperwing::sending_domains::for_domain(&pool, other.id, "example.com")
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        nm::sending_domains::for_domain(&pool, t.id, "nope.example.com")
+        paperwing::sending_domains::for_domain(&pool, t.id, "nope.example.com")
             .await
             .unwrap()
             .is_none()
@@ -910,7 +915,7 @@ async fn an_acknowledgement_is_stamped_withdrawn_audited_and_read_by_for_domain(
         t.viewer.get(&url).await.json::<Value>()["send_unverified_acknowledged_at"],
         at
     );
-    let found = nm::sending_domains::for_domain(&pool, t.id, "example.com")
+    let found = paperwing::sending_domains::for_domain(&pool, t.id, "example.com")
         .await
         .unwrap()
         .unwrap();
@@ -978,8 +983,9 @@ async fn an_acknowledgement_is_stamped_withdrawn_audited_and_read_by_for_domain(
 #[sqlx::test]
 async fn the_view_publishes_the_public_half_of_the_stored_key_and_only_that(pool: PgPool) {
     let t = tenant(&pool, "acme").await;
-    let record =
-        |pem: &str| nm::mail::dkim::public_key_txt(&nm::mail::dkim::key_from_pem(pem).unwrap());
+    let record = |pem: &str| {
+        paperwing::mail::dkim::public_key_txt(&paperwing::mail::dkim::key_from_pem(pem).unwrap())
+    };
     let mut v = body("example.com", "app");
     v["dkim_private_key"] = json!(KEY_PEM);
     let created = t.admin.post(&domains_path(t.id)).json(&v).await;
@@ -1091,7 +1097,9 @@ async fn reading_a_domain_never_decrypts_its_key(pool: PgPool) {
     r.assert_status(StatusCode::CREATED);
     let id: Uuid = r.json::<Value>()["id"].as_str().unwrap().parse().unwrap();
     let published = r.json::<Value>()["dkim_public_txt"].clone();
-    let record = nm::mail::dkim::public_key_txt(&nm::mail::dkim::key_from_pem(KEY_PEM).unwrap());
+    let record = paperwing::mail::dkim::public_key_txt(
+        &paperwing::mail::dkim::key_from_pem(KEY_PEM).unwrap(),
+    );
     assert_eq!(published, json!(record));
 
     // The record is stored beside the key, and stored as the signer's own derivation made it.
@@ -1134,7 +1142,9 @@ async fn reading_a_domain_never_decrypts_its_key(pool: PgPool) {
         .json(&json!({"dkim_private_key": OTHER_PEM}))
         .await;
     r.assert_status_ok();
-    let other = nm::mail::dkim::public_key_txt(&nm::mail::dkim::key_from_pem(OTHER_PEM).unwrap());
+    let other = paperwing::mail::dkim::public_key_txt(
+        &paperwing::mail::dkim::key_from_pem(OTHER_PEM).unwrap(),
+    );
     assert_eq!(r.json::<Value>()["dkim_public_txt"], json!(other));
     let r = t
         .admin
@@ -1477,7 +1487,7 @@ async fn the_check_is_rate_limited_per_workspace(pool: PgPool) {
         );
     }
 
-    let limit = nm::http::rate_limit::DNS_CHECK_PER_MINUTE;
+    let limit = paperwing::http::rate_limit::DNS_CHECK_PER_MINUTE;
     for n in 0..limit {
         let r = app.post(&check_path(first, ids[0])).await;
         r.assert_status_ok();

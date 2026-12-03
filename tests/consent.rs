@@ -6,7 +6,7 @@ use std::net::IpAddr;
 
 use chrono::{DateTime, Utc};
 use common::{PW, create_user, create_workspace};
-use nm::consent::{Action, Context, Source, record};
+use paperwing::consent::{Action, Context, Source, record};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -607,12 +607,12 @@ async fn every_action_and_source_round_trips_through_the_database(pool: PgPool) 
 
 use axum::http::StatusCode;
 use common::{TestApp, add_member};
-use nm::contacts::import::{
+use paperwing::contacts::import::{
     ColumnTarget, ContactField, Dedup, ImportJob,
     staging::{copy_into_staging, upsert_from_staging},
     upload_path,
 };
-use nm::{config::SecretKey, crypto::secrets::Secrets, workspaces::roles::Role};
+use paperwing::{config::SecretKey, crypto::secrets::Secrets, workspaces::roles::Role};
 use serde_json::{Value, json};
 
 /// A workspace, a signed-in editor of it, and that editor's user id.
@@ -1076,7 +1076,7 @@ async fn a_consent_write_failure_carries_the_sqlstate_and_not_the_row(pool: PgPo
         "the premise: Postgres echoes the row"
     );
 
-    let shown = format!("{:?}", nm::consent::scrub(err));
+    let shown = format!("{:?}", paperwing::consent::scrub(err));
     assert!(shown.contains("23514"), "{shown}");
     assert!(
         !shown.contains("SECRET-AGENT") && !shown.contains("203.0.113.77"),
@@ -1278,7 +1278,7 @@ async fn an_operator_or_api_write_leaves_token_jti_null(pool: PgPool) {
 
 // ---- Task 7: an unsubscribe is never silently reversed -----------------------------------------
 
-use nm::public::token::{Purpose, Token, issue};
+use paperwing::public::token::{Purpose, Token, issue};
 
 /// The address every fixture below opts out with, so the import test can name it in a file.
 const LEFT: &str = "a@ex.test";

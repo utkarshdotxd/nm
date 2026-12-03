@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! The campaign message queue (`nm::campaign::queue`): claim, write-ahead, record, sweep and the
+//! The campaign message queue (`paperwing::campaign::queue`): claim, write-ahead, record, sweep and the
 //! per-batch eligibility check. Spec M2c §4.7 and Review Focus 1 and 4.
 //!
 //! Time is asserted as bounds read against the database's clock, never as equalities, as in
@@ -8,7 +8,7 @@
 
 use std::time::Duration;
 
-use nm::{
+use paperwing::{
     campaign::queue::{
         CLAIM, Claimed, EXHAUSTED, MESSAGE_MAX_ATTEMPTS, SUBMIT_LEASE, SWEPT, Verdict, claim,
         eligible, finish_if_done, mark_submitting, record, release, sweep,

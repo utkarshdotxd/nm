@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use clap::Parser;
-use nm::{
+use paperwing::{
     audit::{self, Actor, AuditEvent, actions},
     auth::sessions,
     cli::{AdminCommand, Cli, Command, KeysCommand},
@@ -16,10 +16,10 @@ use nm::{
 async fn main() -> anyhow::Result<()> {
     match Cli::parse().command.unwrap_or(Command::Serve) {
         Command::Keys(KeysCommand::Generate) => {
-            println!("{}", nm::config::generate_secret_key());
+            println!("{}", paperwing::config::generate_secret_key());
         }
         Command::Openapi => {
-            println!("{}", nm::openapi::spec().to_pretty_json()?);
+            println!("{}", paperwing::openapi::spec().to_pretty_json()?);
         }
         Command::Migrate => {
             let cfg = Config::load()?;
@@ -40,12 +40,12 @@ async fn main() -> anyhow::Result<()> {
         Command::Serve => {
             let cfg = Config::load()?;
             telemetry::init_logging(cfg.log_format);
-            nm::app::serve(cfg).await?;
+            paperwing::app::serve(cfg).await?;
         }
         Command::Worker => {
             let cfg = Config::load()?;
             telemetry::init_logging(cfg.log_format);
-            nm::worker::run(cfg, nm::app::shutdown_signal()).await?;
+            paperwing::worker::run(cfg, paperwing::app::shutdown_signal()).await?;
         }
         Command::All => {
             let cfg = Config::load()?;
@@ -67,8 +67,8 @@ async fn main() -> anyhow::Result<()> {
             // the process down rather than leaving half of it serving.
             let worker_cfg = cfg.clone();
             tokio::try_join!(
-                nm::app::serve(cfg),
-                nm::worker::run(worker_cfg, nm::app::shutdown_signal()),
+                paperwing::app::serve(cfg),
+                paperwing::worker::run(worker_cfg, paperwing::app::shutdown_signal()),
             )?;
         }
     }

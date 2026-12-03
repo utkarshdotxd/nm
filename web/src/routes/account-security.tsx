@@ -311,7 +311,7 @@ function RecoveryCodes({ codes, onSaved }: { codes: string[]; onSaved: () => voi
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "nm-recovery-codes.txt";
+    link.download = "paperwing-recovery-codes.txt";
     link.click();
     // Not in this tick, and not merely in the next macrotask: Firefox and Safari cancel a
     // download whose object URL is revoked before the download has actually started, and they

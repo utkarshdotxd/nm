@@ -4,7 +4,7 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::workspaces::roles::Role;
+use paperwing::workspaces::roles::Role;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -446,7 +446,9 @@ async fn definitions_for_returns_live_and_archived_fields(pool: PgPool) {
     )
     .await;
 
-    let defs = nm::custom_fields::definitions_for(&pool, ws).await.unwrap();
+    let defs = paperwing::custom_fields::definitions_for(&pool, ws)
+        .await
+        .unwrap();
     assert_eq!(defs.len(), 2);
     let by_id = |id: Uuid| {
         defs.iter()
@@ -456,12 +458,15 @@ async fn definitions_for_returns_live_and_archived_fields(pool: PgPool) {
     assert_eq!(by_id(live).key, "plan");
     assert_eq!(by_id(live).archived_at, None);
     assert_eq!(by_id(gone).key, "tier");
-    assert_eq!(by_id(gone).kind, nm::custom_fields::FieldKind::Select);
+    assert_eq!(
+        by_id(gone).kind,
+        paperwing::custom_fields::FieldKind::Select
+    );
     assert_eq!(by_id(gone).options, ["a", "b"]);
     assert!(by_id(gone).archived_at.is_some());
 
     assert!(
-        nm::custom_fields::definitions_for(&pool, empty)
+        paperwing::custom_fields::definitions_for(&pool, empty)
             .await
             .unwrap()
             .is_empty()

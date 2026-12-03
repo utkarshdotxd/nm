@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * Playwright global setup: one throwaway NM instance for the whole run.
+ * Playwright global setup: one throwaway Paperwing instance for the whole run.
  *
  * A fresh `nm_e2e_<random>` database is created on the `DATABASE_URL` server, migrated, given a
- * single instance admin, and served by `nm serve` on 127.0.0.1:8090. The returned function is
+ * single instance admin, and served by `paperwing serve` on 127.0.0.1:8090. The returned function is
  * Playwright's global teardown: it stops the server and drops that one database. No other
  * database on that server is read, written or dropped.
  *
@@ -22,11 +22,11 @@ export const ADMIN_EMAIL = "admin@example.com";
 /** Only ever exists inside the per-run database that teardown drops. */
 export const ADMIN_PASSWORD = "e2e-admin-password";
 
-/** Where global setup leaves this run's `NM_SECRET_KEY` for the workers. */
+/** Where global setup leaves this run's `PAPERWING_SECRET_KEY` for the workers. */
 const SIGNING_KEY = "NM_E2E_SIGNING_KEY";
 
 /**
- * This run's `NM_SECRET_KEY`, for a spec that has to mint a public link (`support/public-link.ts`
+ * This run's `PAPERWING_SECRET_KEY`, for a spec that has to mint a public link (`support/public-link.ts`
  * says why one has to be minted at all).
  *
  * It is a fresh 32 bytes per run and the server that honours it is killed by teardown, so it is
@@ -42,7 +42,7 @@ export function signingKey(): string {
   return key;
 }
 
-const NM = resolve(import.meta.dirname, "../../..", "target/release/nm");
+const BIN = resolve(import.meta.dirname, "../../..", "target/release/paperwing");
 
 /**
  * Every database this harness has created and not yet dropped, one name per line.
@@ -115,7 +115,7 @@ function dropLeaked(server: URL, env: NodeJS.ProcessEnv): void {
 
 /**
  * Refuses to run if anything is already answering on the port. Without this an unrelated
- * healthy service — or an orphaned `nm` from a killed run, still pointing at a dropped
+ * healthy service — or an orphaned `paperwing` from a killed run, still pointing at a dropped
  * database — is adopted silently and every test is run against the wrong server.
  */
 async function requirePortFree(): Promise<void> {
@@ -138,7 +138,7 @@ async function isOurs(): Promise<boolean> {
 async function waitForReady(server: ChildProcess): Promise<void> {
   for (let attempt = 0; attempt < 240; attempt++) {
     if (server.exitCode !== null) {
-      throw new Error(`nm serve exited with code ${server.exitCode} before becoming ready`);
+      throw new Error(`paperwing serve exited with code ${server.exitCode} before becoming ready`);
     }
     try {
       if (await isOurs()) return;
@@ -147,7 +147,7 @@ async function waitForReady(server: ChildProcess): Promise<void> {
     }
     await new Promise((done) => setTimeout(done, 250));
   }
-  throw new Error(`nm serve never answered ${BASE_URL}/readyz the way this project's server does`);
+  throw new Error(`paperwing serve never answered ${BASE_URL}/readyz the way this project's server does`);
 }
 
 async function stop(server: ChildProcess | undefined): Promise<void> {
@@ -180,13 +180,14 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     DATABASE_URL: url,
-    NM_DATABASE_URL: url,
-    NM_LISTEN: `127.0.0.1:${PORT}`,
-    NM_PUBLIC_URL: BASE_URL,
-    NM_SECRET_KEY: secret,
+    // PAPERWING_, not the old NM_: the dev container sets PAPERWING_DATABASE_URL, and PAPERWING_ wins.
+    PAPERWING_DATABASE_URL: url,
+    PAPERWING_LISTEN: `127.0.0.1:${PORT}`,
+    PAPERWING_PUBLIC_URL: BASE_URL,
+    PAPERWING_SECRET_KEY: secret,
     // The migration is an explicit step below, so a failure there is not hidden inside boot.
-    NM_AUTO_MIGRATE: "false",
-    NM_LOG: "warn",
+    PAPERWING_AUTO_MIGRATE: "false",
+    PAPERWING_LOG: "warn",
     // THE WHOLE SUITE SHARES ONE PER-IP RATE-LIMIT BUDGET WITHOUT THIS.
     //
     // `playwright.config.ts` runs `workers: 1` against this one server, so every request in the
@@ -208,7 +209,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // It is safe here and nowhere else: the flag means "a proxy I run sets this header", and the
     // only client of this server is the test that spawned it. A deployment must not set it unless
     // the proxy really is the operator's.
-    NM_TRUST_PROXY_HEADERS: "true",
+    PAPERWING_TRUST_PROXY_HEADERS: "true",
   };
 
   await requirePortFree();
@@ -230,14 +231,14 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   };
 
   try {
-    run(NM, ["migrate"], env);
+    run(BIN, ["migrate"], env);
     run(
-      NM,
+      BIN,
       ["admin", "create-user", "--email", ADMIN_EMAIL, "--instance-admin"],
       env,
       `${ADMIN_PASSWORD}\n`,
     );
-    server = spawn(NM, ["serve"], { env, stdio: ["ignore", "inherit", "inherit"] });
+    server = spawn(BIN, ["serve"], { env, stdio: ["ignore", "inherit", "inherit"] });
     await waitForReady(server);
   } catch (failure) {
     await teardown();

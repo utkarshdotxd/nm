@@ -15,7 +15,8 @@ use crate::{
 };
 
 /// Domain-separation label for the public-token key: a public link can never be replayed as a
-/// selection token or any other HMAC'd value, nor the reverse.
+/// selection token or any other HMAC'd value, nor the reverse. `nm` is the product's old name, kept
+/// (ADR 0006): a new label would break every unsubscribe and confirm link already mailed.
 pub const PUBLIC_DOMAIN: &str = "nm:public-token:v1";
 
 const DAY: i64 = 24 * 60 * 60;

@@ -1,5 +1,5 @@
 [package]
-name = "nm"
+name = "paperwing"
 version = "0.1.0"
 edition = "2024"
 license = "AGPL-3.0-only"
@@ -9,7 +9,7 @@ publish = false
 path = "src/lib.rs"
 
 [[bin]]
-name = "nm"
+name = "paperwing"
 path = "src/main.rs"
 
 [dependencies]
@@ -69,4 +69,7 @@ opt-level = 2
 
 [dev-dependencies]
 axum-test = "21.1.0"
+# `test` adds `figment::Jail`, which sets real env vars in a lock so the PAPERWING_/NM_ fallback is tested
+# through the same `Env` provider `Config::load` uses.
+figment = { version = "0.10.19", features = ["env", "toml", "test"] }
 webauthn-authenticator-rs = { version = "0.6.2", default-features = false, features = ["softpasskey"] }

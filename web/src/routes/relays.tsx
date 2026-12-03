@@ -369,7 +369,7 @@ function RelayDialog({
           required
           min={1}
           defaultValue={relay?.rate_limit_per_minute ?? 60}
-          hint="What the relay's operator says it allows. NM keeps to it so the relay does not throttle you."
+          hint="What the relay's operator says it allows. Paperwing keeps to it so the relay does not throttle you."
         />
         <Field
           id="relay-connections"

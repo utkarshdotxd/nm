@@ -96,7 +96,7 @@ async fn memory_does_not_grow_with_the_row_count(pool: PgPool) {
     let key = api_key(&o, ws, "admin").await;
 
     // Built once, before every baseline; see `drain`.
-    let router = nm::app::router(o.state.clone());
+    let router = paperwing::app::router(o.state.clone());
     seed(&pool, ws, 1, 5_000).await;
     drain(&router, ws, &key).await;
     let (small_bytes, small) = drain(&router, ws, &key).await;

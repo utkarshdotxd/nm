@@ -9,7 +9,7 @@ yanked = "deny"
 #    (the `COSEKeyPublic::RsaS256` arm) and crypto-glue `x509/chain.rs:376` and `:388`.
 #    (The line numbers here were each several lines short of the call they name; they are the
 #    `verifier.verify(...)` lines in `crypto-glue 0.2.2` and `webauthn-rs-core 0.6.2`.)
-#  - NM performs no RSA private-key operation THROUGH `rsa`, which is the crate the advisory is
+#  - Paperwing performs no RSA private-key operation THROUGH `rsa`, which is the crate the advisory is
 #    against. The advisory is not about RSA in general; it is a timing side channel in that
 #    implementation.
 #
@@ -26,7 +26,7 @@ yanked = "deny"
 # RE-VERIFY ON EVERY `webauthn-rs` OR `crypto-glue` BUMP: crypto-glue already ships private-key
 # operations (`new_key`, `oaep_sha256_decrypt`) that a future version could start using, and this
 # ignore would silently cover that. If either is reached by a new caller, drop the ignore.
-# AND RE-VERIFY ON ANY NEW DKIM OR CRYPTO WORK: the test is no longer "does NM sign with RSA" —
+# AND RE-VERIFY ON ANY NEW DKIM OR CRYPTO WORK: the test is no longer "does Paperwing sign with RSA" —
 # it does — but "does any RSA private-key operation reach the `rsa` crate". Check with
 # `cargo tree -i rsa` and read the callers, not the crate list.
 # RUSTSEC-2026-0543 (`chrono`) and RUSTSEC-2026-0555 (`chrono-tz`), both `unmaintained`: no

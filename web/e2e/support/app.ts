@@ -6,7 +6,7 @@
  * by `vite preview`, because a dev server injects CSS from JavaScript and so always flashes
  * unstyled; the pre-paint theme test would be measuring Vite, not us.
  *
- * Needs no database and no `nm` binary, so it also backs the component tests in `src/`.
+ * Needs no database and no `paperwing` binary, so it also backs the component tests in `src/`.
  */
 
 import { mkdtemp, rm } from "node:fs/promises";

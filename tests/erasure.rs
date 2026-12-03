@@ -9,7 +9,7 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::workspaces::roles::Role;
+use paperwing::workspaces::roles::Role;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -215,7 +215,8 @@ async fn erase_writes_a_tombstone_with_no_plaintext(pool: PgPool) {
     let (email, domain, hmac, reason, scope, workspace_id) = rows.into_iter().next().unwrap();
     assert_eq!(email, None);
     assert_eq!(domain, None);
-    let expected = nm::crypto::suppression_hmac(&w.admin.state.secrets, "gone.person@example.test");
+    let expected =
+        paperwing::crypto::suppression_hmac(&w.admin.state.secrets, "gone.person@example.test");
     assert_eq!(hmac.as_deref(), Some(expected.as_slice()));
     assert_eq!(
         (reason.as_str(), scope.as_str()),
@@ -413,9 +414,15 @@ async fn erasing_an_address_takes_its_per_list_refusals_with_it(pool: PgPool) {
     let w = workspace(&pool, "acme").await;
     let (c, list, _) = mailable_contact(&w, ADDRESS).await;
     let mut conn = pool.acquire().await.unwrap();
-    nm::suppressions::unsubscribe_list(&mut conn, &w.admin.state.secrets, w.id, list, ADDRESS)
-        .await
-        .expect("refuse one list");
+    paperwing::suppressions::unsubscribe_list(
+        &mut conn,
+        &w.admin.state.secrets,
+        w.id,
+        list,
+        ADDRESS,
+    )
+    .await
+    .expect("refuse one list");
     drop(conn);
     let before: Vec<(Option<String>, String)> = sqlx::query_as(
         "select email, reason from suppressions where workspace_id = $1 and scope = 'list'",

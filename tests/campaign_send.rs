@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! The send loop (`nm::campaign::send`, spec M2c §4.7), driven end to end: a campaign launched
+//! The send loop (`paperwing::campaign::send`, spec M2c §4.7), driven end to end: a campaign launched
 //! through the real launch, a real relay row, and `common::smtp_sink` standing in for the relay.
 //!
 //! The two outcomes the spec ranks worst are a message sent twice and a message to someone who
@@ -22,7 +22,7 @@ use common::{
     PW, TestApp, add_member, create_user, create_workspace,
     smtp_sink::{AfterData, Script, Sink},
 };
-use nm::{
+use paperwing::{
     campaign::{
         launch::{self, LAUNCH_KIND},
         queue,

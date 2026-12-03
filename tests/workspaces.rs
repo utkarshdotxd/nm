@@ -4,7 +4,7 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::workspaces::roles::Role;
+use paperwing::workspaces::roles::Role;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;

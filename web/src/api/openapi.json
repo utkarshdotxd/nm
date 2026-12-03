@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "NM API",
+    "title": "Paperwing API",
     "description": "",
     "license": {
       "name": "AGPL-3.0-only",
@@ -6844,7 +6844,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/MembershipStatus",
-                "description": "Only for `subscribe`: the status the new memberships were written with. `pending` means\nthe contacts are on a double-opt-in list and not mailable until they confirm, and NM has\nno confirmation flow yet: `affected` is not a count of people who can be mailed."
+                "description": "Only for `subscribe`: the status the new memberships were written with. `pending` means\nthe contacts are on a double-opt-in list and not mailable until they confirm, and Paperwing has\nno confirmation flow yet: `affected` is not a count of people who can be mailed."
               },
               {
                 "type": "null"

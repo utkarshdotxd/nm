@@ -165,7 +165,7 @@ pub async fn serve(cfg: Config) -> anyhow::Result<()> {
         Err(e) => tracing::warn!(error = ?e, "the orphaned-upload sweep failed"),
     }
     // The public pages are limited per client IP, and `client_ip` falls back to the peer address
-    // unless this is on. Behind a reverse proxy — which is how NM is meant to run — the peer is
+    // unless this is on. Behind a reverse proxy — which is how Paperwing is meant to run — the peer is
     // the proxy, so every subscriber in the world shares one window of `PUBLIC_PER_MINUTE`. This
     // is a warning rather than a default because trusting `X-Forwarded-For` without a proxy in
     // front is worse: the header is client-controlled, and an attacker would then pick their own
@@ -188,7 +188,7 @@ pub async fn serve(cfg: Config) -> anyhow::Result<()> {
     // operator who configured their instance correctly and missed this one flag.
     if !cfg.trust_proxy_headers && !is_local_url(&cfg.public_url) {
         tracing::warn!(
-            "trust_proxy_headers is off, so rate limiting keys on the peer address. If NM is \
+            "trust_proxy_headers is off, so rate limiting keys on the peer address. If Paperwing is \
              behind a reverse proxy, every public page request (/c/, /u/, /f/) and every open and \
              click (/o/, /l/) counts against one shared limit and subscribers will be refused. \
              Set it only if the proxy is yours."
@@ -237,7 +237,7 @@ pub(crate) fn is_local_url(url: &url::Url) -> bool {
 }
 
 /// Resolves on Ctrl-C or, on Unix, SIGTERM (what container runtimes send). `pub` because
-/// `nm worker` and `nm all` hand the same signal to `worker::run`: one process, one way to stop.
+/// `paperwing worker` and `paperwing all` hand the same signal to `worker::run`: one process, one way to stop.
 pub async fn shutdown_signal() {
     let ctrl_c = async {
         tokio::signal::ctrl_c()

@@ -58,7 +58,7 @@ pub struct Config {
     /// arithmetic the tick's budget — half of `JOB_LEASE` — is sized against.
     pub worker_concurrency: usize,
     /// How many campaign messages the messages loop has at a relay at once
-    /// (`NM_WORKER_CAMPAIGN_CONCURRENCY`, spec M2c §4.7.8). Separate from `worker_concurrency`, so
+    /// (`PAPERWING_WORKER_CAMPAIGN_CONCURRENCY`, spec M2c §4.7.8). Separate from `worker_concurrency`, so
     /// a campaign never sits in front of a double opt-in email.
     pub worker_campaign_concurrency: usize,
 }
@@ -102,29 +102,33 @@ impl fmt::Debug for Config {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
-    #[error("NM_DATABASE_URL is required (for example postgres://user:pass@host:5432/nm)")]
+    #[error(
+        "PAPERWING_DATABASE_URL is required (for example postgres://user:pass@host:5432/paperwing)"
+    )]
     MissingDatabaseUrl,
     #[error(
-        "no secret key: set NM_SECRET_KEY (base64, 32 bytes) or NM_SECRET_KEY_FILE; \
-         generate one with `nm keys generate`"
+        "no secret key: set PAPERWING_SECRET_KEY (base64, 32 bytes) or PAPERWING_SECRET_KEY_FILE; \
+         generate one with `paperwing keys generate`"
     )]
     MissingSecretKey,
-    #[error("set only one of NM_SECRET_KEY and NM_SECRET_KEY_FILE, not both")]
+    #[error(
+        "set only one of PAPERWING_SECRET_KEY and PAPERWING_SECRET_KEY_FILE (or their NM_ names), not both"
+    )]
     SecretKeyConflict,
-    #[error("cannot read NM_SECRET_KEY_FILE {path}: {source}")]
+    #[error("cannot read PAPERWING_SECRET_KEY_FILE {path}: {source}")]
     SecretKeyFile {
         path: String,
         source: std::io::Error,
     },
-    #[error("secret key is not valid base64; generate one with `nm keys generate`")]
+    #[error("secret key is not valid base64; generate one with `paperwing keys generate`")]
     SecretKeyNotBase64,
     #[error("secret key must decode to exactly 32 bytes, got {0}")]
     SecretKeyLength(usize),
     #[error("invalid configuration: {0}")]
     Invalid(Box<figment::Error>),
     #[error(
-        "NM_PUBLIC_URL must not have a query or a fragment: every link the product mails is \
-         built as {{NM_PUBLIC_URL}}/u/{{token}}, and a `?` or `#` in it would put the token there \
+        "PAPERWING_PUBLIC_URL must not have a query or a fragment: every link the product mails is \
+         built as {{PAPERWING_PUBLIC_URL}}/u/{{token}}, and a `?` or `#` in it would put the token there \
          instead of in the path"
     )]
     PublicUrlQuery,
@@ -196,6 +200,12 @@ fn default_worker_campaign_concurrency() -> usize {
     32
 }
 
+/// The env layers over `base`. A later merge wins, so `PAPERWING_X` beats `NM_X` when both are set.
+fn env_layers(base: Figment) -> Figment {
+    base.merge(Env::prefixed("NM_"))
+        .merge(Env::prefixed("PAPERWING_"))
+}
+
 /// TOML layer for an explicitly requested config file; a missing or unreadable
 /// file is an error, not a silent fallback to defaults.
 fn figment_for(config_file: Option<&str>) -> Figment {
@@ -205,11 +215,21 @@ fn figment_for(config_file: Option<&str>) -> Figment {
     }
 }
 
+/// Reads `PAPERWING_{name}`, falling back to `NM_{name}`: the product was called NM, and
+/// deployments configured under that name keep working without an edit.
+pub fn env_var(name: &str) -> Result<String, std::env::VarError> {
+    match std::env::var(format!("PAPERWING_{name}")) {
+        Err(std::env::VarError::NotPresent) => std::env::var(format!("NM_{name}")),
+        found => found,
+    }
+}
+
 impl Config {
-    /// Env `NM_*` over an optional TOML file named by `NM_CONFIG_FILE`.
+    /// Env `PAPERWING_*` (then the old `NM_*`) over an optional TOML file named by
+    /// `PAPERWING_CONFIG_FILE` or `NM_CONFIG_FILE`.
     pub fn load() -> Result<Config, ConfigError> {
-        let path = std::env::var("NM_CONFIG_FILE").ok();
-        Config::from_figment(figment_for(path.as_deref()).merge(Env::prefixed("NM_")))
+        let path = env_var("CONFIG_FILE").ok();
+        Config::from_figment(env_layers(figment_for(path.as_deref())))
     }
 
     pub fn from_figment(f: Figment) -> Result<Config, ConfigError> {
@@ -270,14 +290,14 @@ mod tests {
 
     const KEY_B64: &str = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
 
-    /// Maps `NM_FOO_BAR` to key `foo_bar` without touching the process environment.
+    /// Maps `PAPERWING_FOO_BAR` to key `foo_bar` without touching the process environment.
     fn figment_with(pairs: &[(&str, &str)]) -> Figment {
         // Parse values the way figment's `Env` provider does (bool/number/string).
         let map: figment::value::Dict = pairs
             .iter()
             .map(|(k, v)| {
                 (
-                    k.strip_prefix("NM_").unwrap().to_lowercase(),
+                    k.strip_prefix("PAPERWING_").unwrap().to_lowercase(),
                     v.parse().unwrap(),
                 )
             })
@@ -287,8 +307,8 @@ mod tests {
 
     fn base() -> Vec<(&'static str, &'static str)> {
         vec![
-            ("NM_DATABASE_URL", "postgres://x"),
-            ("NM_SECRET_KEY", KEY_B64),
+            ("PAPERWING_DATABASE_URL", "postgres://x"),
+            ("PAPERWING_SECRET_KEY", KEY_B64),
         ]
     }
 
@@ -313,13 +333,13 @@ mod tests {
     fn overrides_are_parsed() {
         let mut p = base();
         p.extend([
-            ("NM_AUTO_MIGRATE", "false"),
-            ("NM_TRUST_PROXY_HEADERS", "true"),
-            ("NM_METRICS_LISTEN", "127.0.0.1:9090"),
-            ("NM_LOG_FORMAT", "pretty"),
-            ("NM_WORKER_POOL_SIZE", "9"),
-            ("NM_WORKER_CONCURRENCY", "2"),
-            ("NM_WORKER_CAMPAIGN_CONCURRENCY", "7"),
+            ("PAPERWING_AUTO_MIGRATE", "false"),
+            ("PAPERWING_TRUST_PROXY_HEADERS", "true"),
+            ("PAPERWING_METRICS_LISTEN", "127.0.0.1:9090"),
+            ("PAPERWING_LOG_FORMAT", "pretty"),
+            ("PAPERWING_WORKER_POOL_SIZE", "9"),
+            ("PAPERWING_WORKER_CONCURRENCY", "2"),
+            ("PAPERWING_WORKER_CAMPAIGN_CONCURRENCY", "7"),
         ]);
         let c = Config::from_figment(figment_with(&p)).unwrap();
         assert!(!c.auto_migrate && c.trust_proxy_headers);
@@ -339,32 +359,33 @@ mod tests {
             "https://mail.example.test/#top",
         ] {
             let mut p = base();
-            p.push(("NM_PUBLIC_URL", bad));
+            p.push(("PAPERWING_PUBLIC_URL", bad));
             let e = Config::from_figment(figment_with(&p))
                 .err()
                 .unwrap_or_else(|| panic!("{bad} was accepted"));
-            assert!(e.to_string().contains("NM_PUBLIC_URL"), "{bad}: {e}");
+            assert!(e.to_string().contains("PAPERWING_PUBLIC_URL"), "{bad}: {e}");
         }
         let mut p = base();
-        p.push(("NM_PUBLIC_URL", "https://mail.example.test/nm/"));
+        p.push(("PAPERWING_PUBLIC_URL", "https://mail.example.test/nm/"));
         Config::from_figment(figment_with(&p)).expect("a path is fine");
     }
 
     #[test]
     fn missing_database_url_is_an_error() {
-        let e = Config::from_figment(figment_with(&[("NM_SECRET_KEY", KEY_B64)])).unwrap_err();
-        assert!(e.to_string().contains("NM_DATABASE_URL"));
+        let e =
+            Config::from_figment(figment_with(&[("PAPERWING_SECRET_KEY", KEY_B64)])).unwrap_err();
+        assert!(e.to_string().contains("PAPERWING_DATABASE_URL"));
     }
 
     #[test]
     fn missing_secret_key_error_is_actionable() {
-        let e = Config::from_figment(figment_with(&[("NM_DATABASE_URL", "postgres://x")]))
+        let e = Config::from_figment(figment_with(&[("PAPERWING_DATABASE_URL", "postgres://x")]))
             .unwrap_err()
             .to_string();
         assert!(
-            e.contains("NM_SECRET_KEY")
-                && e.contains("NM_SECRET_KEY_FILE")
-                && e.contains("nm keys generate")
+            e.contains("PAPERWING_SECRET_KEY")
+                && e.contains("PAPERWING_SECRET_KEY_FILE")
+                && e.contains("paperwing keys generate")
         );
     }
 
@@ -372,8 +393,8 @@ mod tests {
     fn secret_key_must_be_32_bytes() {
         let short = STANDARD.encode([0u8; 16]);
         let e = Config::from_figment(figment_with(&[
-            ("NM_DATABASE_URL", "postgres://x"),
-            ("NM_SECRET_KEY", &short),
+            ("PAPERWING_DATABASE_URL", "postgres://x"),
+            ("PAPERWING_SECRET_KEY", &short),
         ]))
         .unwrap_err()
         .to_string();
@@ -383,8 +404,8 @@ mod tests {
     #[test]
     fn secret_key_must_be_base64() {
         let e = Config::from_figment(figment_with(&[
-            ("NM_DATABASE_URL", "postgres://x"),
-            ("NM_SECRET_KEY", "not base64!"),
+            ("PAPERWING_DATABASE_URL", "postgres://x"),
+            ("PAPERWING_SECRET_KEY", "not base64!"),
         ]))
         .unwrap_err();
         assert!(matches!(e, ConfigError::SecretKeyNotBase64));
@@ -395,8 +416,8 @@ mod tests {
         let path = std::env::temp_dir().join(format!("nm-key-{}", std::process::id()));
         std::fs::write(&path, format!("  {KEY_B64}\n")).unwrap();
         let c = Config::from_figment(figment_with(&[
-            ("NM_DATABASE_URL", "postgres://x"),
-            ("NM_SECRET_KEY_FILE", path.to_str().unwrap()),
+            ("PAPERWING_DATABASE_URL", "postgres://x"),
+            ("PAPERWING_SECRET_KEY_FILE", path.to_str().unwrap()),
         ]));
         std::fs::remove_file(&path).unwrap();
         assert_eq!(c.unwrap().secret_key, SecretKey([1; 32]));
@@ -405,7 +426,7 @@ mod tests {
     #[test]
     fn key_and_key_file_together_is_an_error() {
         let mut p = base();
-        p.push(("NM_SECRET_KEY_FILE", "/nonexistent"));
+        p.push(("PAPERWING_SECRET_KEY_FILE", "/nonexistent"));
         let e = Config::from_figment(figment_with(&p)).unwrap_err();
         assert!(matches!(e, ConfigError::SecretKeyConflict));
     }
@@ -432,8 +453,8 @@ mod tests {
     #[test]
     fn config_debug_redacts_database_url() {
         let c = Config::from_figment(figment_with(&[
-            ("NM_DATABASE_URL", "postgres://u:hunter2@h/db"),
-            ("NM_SECRET_KEY", KEY_B64),
+            ("PAPERWING_DATABASE_URL", "postgres://u:hunter2@h/db"),
+            ("PAPERWING_SECRET_KEY", KEY_B64),
         ]))
         .unwrap();
         let dbg = format!("{c:?}");
@@ -448,6 +469,35 @@ mod tests {
         ] {
             assert!(dbg.contains(field), "{field} is missing from {dbg}");
         }
+    }
+
+    /// The old `NM_` names still configure the product, and the new name wins when both are set.
+    /// Real env vars (in `Jail`'s lock) through `env_layers`, so this is the path `load` takes.
+    /// Only names nothing else sets are relied on being absent: the dev container sets
+    /// PAPERWING_DATABASE_URL, and clearing the whole environment would race other tests.
+    #[test]
+    #[allow(clippy::result_large_err)] // `Jail`'s closure must return figment's own `Result`.
+    fn old_nm_env_names_still_work_and_paperwing_wins() {
+        figment::Jail::expect_with(|jail| {
+            jail.set_env("NM_DATABASE_URL", "postgres://old");
+            jail.set_env("PAPERWING_DATABASE_URL", "postgres://new");
+            jail.set_env("NM_SECRET_KEY", KEY_B64);
+            jail.set_env("NM_PREVIEW_TIMEOUT_MS", "7");
+            let c = Config::from_figment(env_layers(Figment::new())).unwrap();
+            assert_eq!(c.database_url, "postgres://new", "PAPERWING_ wins over NM_");
+            assert_eq!(
+                c.preview_timeout_ms, 7,
+                "an NM_ name alone still configures"
+            );
+
+            jail.set_env("PAPERWING_RENAME_TEST_BOTH", "new");
+            jail.set_env("NM_RENAME_TEST_BOTH", "old");
+            jail.set_env("NM_RENAME_TEST_OLD_ONLY", "old");
+            assert_eq!(env_var("RENAME_TEST_BOTH").unwrap(), "new");
+            assert_eq!(env_var("RENAME_TEST_OLD_ONLY").unwrap(), "old");
+            assert!(env_var("RENAME_TEST_NEITHER").is_err());
+            Ok(())
+        });
     }
 
     #[test]

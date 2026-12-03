@@ -46,7 +46,7 @@ use crate::{
     workspaces::validate_name,
 };
 
-const RP_NAME: &str = "NM";
+const RP_NAME: &str = "Paperwing";
 
 /// How many unexpired sign-in challenges one address (its `rate_limit::bucket`) may hold. Starting
 /// a sign-in is free and unauthenticated, so this is what bounds `auth_challenges`. Generous for a

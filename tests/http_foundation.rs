@@ -12,7 +12,7 @@ use axum::{
     routing::{get, post},
 };
 use common::{PW, TestApp, create_user, test_server};
-use nm::{
+use paperwing::{
     error::{ApiJson, ApiPath, ApiQuery, ApiResult},
     http::{
         security_headers::security_headers,
@@ -163,7 +163,7 @@ async fn openapi_served(pool: PgPool) {
     r.assert_status_ok();
     let json = r.json::<Value>();
     assert!(json["openapi"].as_str().unwrap().starts_with("3.1"));
-    assert_eq!(json["info"]["title"], "NM API");
+    assert_eq!(json["info"]["title"], "Paperwing API");
     assert_eq!(json["info"]["version"], env!("CARGO_PKG_VERSION"));
 }
 

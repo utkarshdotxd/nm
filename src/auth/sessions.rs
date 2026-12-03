@@ -24,6 +24,7 @@ use crate::{
     http::request_meta::{RequestMeta, truncate_user_agent},
 };
 
+/// `nm` is the product's old name, kept (ADR 0006): a new cookie name would sign everyone out.
 pub const COOKIE_NAME: &str = "nm_session";
 
 /// Cookie lifetimes, matching the `expires_at` intervals in `create`.

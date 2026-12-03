@@ -3,7 +3,11 @@
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "nm", version, about = "NM email marketing platform")]
+#[command(
+    name = "paperwing",
+    version,
+    about = "Paperwing email marketing platform"
+)]
 pub struct Cli {
     /// Defaults to `serve` when omitted.
     #[command(subcommand)]
@@ -12,7 +16,7 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Run the HTTP server (default). Does NOT send: run `nm worker` or `nm all` for that
+    /// Run the HTTP server (default). Does NOT send: run `paperwing worker` or `paperwing all` for that
     Serve,
     /// Run the send worker alone
     Worker,
@@ -32,7 +36,7 @@ pub enum Command {
 
 #[derive(Subcommand)]
 pub enum KeysCommand {
-    /// Print a new random NM_SECRET_KEY value
+    /// Print a new random PAPERWING_SECRET_KEY value
     Generate,
 }
 

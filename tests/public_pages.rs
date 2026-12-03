@@ -16,7 +16,7 @@ use std::{
 use axum::http::StatusCode;
 use chrono::Utc;
 use common::{PW, TestApp, create_user, create_workspace};
-use nm::{
+use paperwing::{
     http::rate_limit::{PUBLIC_PER_MINUTE, SUBMIT_PER_MINUTE},
     public::{
         token::{Purpose, Token, issue},
@@ -431,7 +431,7 @@ async fn every_public_page_is_no_store(pool: PgPool) {
     ];
     for (what, link) in pages {
         let r = p.app.get(&format!("/c/{link}")).await;
-        // These pages name which lists a person is on, and NM runs behind a reverse proxy that
+        // These pages name which lists a person is on, and Paperwing runs behind a reverse proxy that
         // would otherwise cache this 200 text/html and hand it to the next caller.
         assert_eq!(r.header("cache-control"), "no-store", "{what}");
         assert_eq!(
@@ -1371,7 +1371,7 @@ async fn ticking_a_box_lifts_the_subscribers_own_opt_out_and_no_other_block(pool
     // real one: `lift_unsubscribed_all` finds a row by `email_hmac`, so a fabricated hash would
     // make this half of the test pass whatever the `reason` filter said — which it did, until a
     // mutation check caught it.
-    let hmac = nm::crypto::suppression_hmac(&p.app.state.secrets, "subscriber-acme@ex.test");
+    let hmac = paperwing::crypto::suppression_hmac(&p.app.state.secrets, "subscriber-acme@ex.test");
     sqlx::query(
         "insert into suppressions (id, workspace_id, scope, email, email_hmac, reason) \
          select $1, $2, 'address', c.email, $4, 'bounced' from contacts c where c.id = $3",
@@ -1583,7 +1583,7 @@ async fn unticking_every_box_is_not_the_workspace_wide_opt_out_but_the_page_offe
 async fn one_click_on_an_already_blocked_address_keeps_the_block_it_has(pool: PgPool) {
     let p = pending(&pool, "acme").await;
     let weekly = p.on_list("Weekly", "public", "subscribed").await;
-    let hmac = nm::crypto::suppression_hmac(&p.app.state.secrets, "subscriber-acme@ex.test");
+    let hmac = paperwing::crypto::suppression_hmac(&p.app.state.secrets, "subscriber-acme@ex.test");
     sqlx::query(
         "insert into suppressions (id, workspace_id, scope, email, email_hmac, reason) \
          select $1, $2, 'address', c.email, $4, 'bounced' from contacts c where c.id = $3",
@@ -1746,7 +1746,7 @@ impl Signup {
 /// `email_hmac` here would match nothing, and every assertion that followed would hold for the
 /// wrong reason - the failure a Task 5/6 test shipped with.
 async fn block_address(s: &Signup, email: &str, reason: &str) {
-    let hmac = nm::crypto::suppression_hmac(&s.app.state.secrets, email);
+    let hmac = paperwing::crypto::suppression_hmac(&s.app.state.secrets, email);
     sqlx::query(
         "insert into suppressions (id, workspace_id, scope, email, email_hmac, reason)          values ($1, $2, 'address', $3, $4, $5)",
     )
@@ -1963,7 +1963,7 @@ async fn the_response_is_identical_for_new_existing_and_suppressed(pool: PgPool)
 
     // Suppressed workspace-wide, through the hash the lookup really uses.
     let blocked = "blocked@ex.test";
-    let hmac = nm::crypto::suppression_hmac(&s.app.state.secrets, blocked);
+    let hmac = paperwing::crypto::suppression_hmac(&s.app.state.secrets, blocked);
     sqlx::query(
         "insert into suppressions (id, workspace_id, scope, email, email_hmac, reason) \
          values ($1, $2, 'address', $3, $4, 'unsubscribed_all')",
@@ -2028,7 +2028,7 @@ async fn a_suppressed_address_gets_no_membership_and_no_job(pool: PgPool) {
     let list = s.list("News", true).await;
     s.form("newsletter", &[list], None).await;
     let blocked = "blocked@ex.test";
-    let hmac = nm::crypto::suppression_hmac(&s.app.state.secrets, blocked);
+    let hmac = paperwing::crypto::suppression_hmac(&s.app.state.secrets, blocked);
     sqlx::query(
         "insert into suppressions (id, workspace_id, scope, email, email_hmac, reason) \
          values ($1, $2, 'address', $3, $4, 'unsubscribed_all')",
@@ -2268,7 +2268,7 @@ async fn a_submission_completes_in_under_500ms_excluding_the_job(pool: PgPool) {
     let list = s.list("News", true).await;
     s.form("newsletter", &[list], None).await;
     let blocked = "blocked@ex.test";
-    let hmac = nm::crypto::suppression_hmac(&s.app.state.secrets, blocked);
+    let hmac = paperwing::crypto::suppression_hmac(&s.app.state.secrets, blocked);
     sqlx::query(
         "insert into suppressions (id, workspace_id, scope, email, email_hmac, reason) \
          values ($1, $2, 'address', $3, $4, 'unsubscribed_all')",
@@ -2760,7 +2760,7 @@ async fn a_bounce_does_not_mask_a_block_in_another_scope(pool: PgPool) {
     // A workspace bounce, and an instance-wide complaint on the same address.
     let both = "masked@ex.test";
     block_address(&s, both, "bounced").await;
-    let hmac = nm::crypto::suppression_hmac(&s.app.state.secrets, both);
+    let hmac = paperwing::crypto::suppression_hmac(&s.app.state.secrets, both);
     sqlx::query(
         "insert into suppressions (id, workspace_id, scope, email, email_hmac, reason)          values ($1, null, 'address', $2, $3, 'complained')",
     )
@@ -2956,9 +2956,15 @@ async fn ticking_a_box_lifts_the_refusal_that_unticking_it_wrote(pool: PgPool) {
 /// Blocks one list for `email`, through the writer the preference center uses.
 async fn refuse_list(s: &Signup, email: &str, list: Uuid) {
     let mut conn = s.app.pool.acquire().await.unwrap();
-    nm::suppressions::unsubscribe_list(&mut conn, &s.app.state.secrets, s.workspace, list, email)
-        .await
-        .expect("refuse one list");
+    paperwing::suppressions::unsubscribe_list(
+        &mut conn,
+        &s.app.state.secrets,
+        s.workspace,
+        list,
+        email,
+    )
+    .await
+    .expect("refuse one list");
 }
 
 /// **Spec §8.9 and invariant 9: the page may not answer a question about an address.** A

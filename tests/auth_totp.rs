@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use axum::http::StatusCode;
 use axum_test::TestResponse;
 use common::{PW, TestApp, create_user};
-use nm::{auth::totp::code_for, users};
+use paperwing::{auth::totp::code_for, users};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use totp_rs::Secret;
@@ -324,7 +324,7 @@ async fn a_recovery_code_is_spent_by_exactly_one_of_many_concurrent_uses(pool: P
         let pool = pool.clone();
         let code = e.recovery[3].clone();
         tokio::spawn(async move {
-            nm::auth::totp::consume_recovery_code(&pool, e.user_id, &code)
+            paperwing::auth::totp::consume_recovery_code(&pool, e.user_id, &code)
                 .await
                 .unwrap()
         })
@@ -400,7 +400,7 @@ async fn disabling_totp_requires_password(pool: PgPool) {
         .assert_status_ok();
     adopt_session(&mut app).await;
     // A second, pending session of the same user, as another device mid-sign-in would hold.
-    nm::auth::sessions::create(&pool, e.user_id, true, &Default::default())
+    paperwing::auth::sessions::create(&pool, e.user_id, true, &Default::default())
         .await
         .unwrap();
 

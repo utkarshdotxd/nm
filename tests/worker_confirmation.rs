@@ -20,7 +20,7 @@ use std::{sync::Arc, time::Duration};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::{DateTime, Utc};
 use common::smtp_sink::{AfterData, Script, Sink};
-use nm::{
+use paperwing::{
     config::Config,
     crypto::{secrets::Secrets, suppression_hmac},
     public::token::{self, Purpose, Token},
@@ -375,7 +375,7 @@ async fn an_erased_contact_is_never_mailed(pool: PgPool) {
         .expect("subscribe");
 
     let mut conn = w.pool.acquire().await.expect("a connection");
-    nm::suppressions::erase_address(&mut conn, &w.secrets, w.ws, ADDRESS)
+    paperwing::suppressions::erase_address(&mut conn, &w.secrets, w.ws, ADDRESS)
         .await
         .expect("the erasure tombstone");
     drop(conn);

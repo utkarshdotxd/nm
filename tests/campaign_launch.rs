@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! The launch (`nm::campaign::launch`, spec M2c §4.2, §4.3, §4.9): who is mailed, and the freeze.
+//! The launch (`paperwing::campaign::launch`, spec M2c §4.2, §4.3, §4.9): who is mailed, and the freeze.
 //!
 //! Every audience test seeds one contact of each kind (suppressed, unsubscribed, unconfirmed, on two
 //! lists, outside the segment) and asserts exactly who is queued, never a count alone: a count
@@ -17,7 +17,7 @@ use std::{
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use common::{PW, TestApp, add_member, create_user, create_workspace, test_config};
-use nm::{
+use paperwing::{
     campaign::{
         self,
         launch::{LAUNCH_BATCH, LAUNCH_KIND, Resolution, resolve_batch},
@@ -190,7 +190,7 @@ impl Fx {
             .expect("claim")
             .pop()
         {
-            nm::campaign::launch::handle(&self.ctx, &job, slice).await;
+            paperwing::campaign::launch::handle(&self.ctx, &job, slice).await;
             handled += 1;
             assert!(handled < 20, "a launch that never ends");
         }
@@ -467,7 +467,7 @@ async fn a_slice_that_runs_out_of_time_hands_off_and_resumes_without_duplicates(
         .await
         .unwrap()
         .remove(0);
-    nm::campaign::launch::handle(&f.ctx, &claimed, Duration::ZERO).await;
+    paperwing::campaign::launch::handle(&f.ctx, &claimed, Duration::ZERO).await;
     assert_eq!(f.messages(id).await, LAUNCH_BATCH, "one batch");
     let c = campaign::load(&pool, f.ws, id).await.unwrap();
     assert!(!c.resolved);
@@ -940,7 +940,7 @@ impl Fx {
         else {
             return false;
         };
-        nm::campaign::launch::handle(&self.ctx, &job, slice).await;
+        paperwing::campaign::launch::handle(&self.ctx, &job, slice).await;
         true
     }
 
@@ -1314,7 +1314,8 @@ async fn a_launch_whose_worker_died_on_its_last_attempt_is_ended_by_the_tick(poo
     let c = campaign::load(&pool, f.ws, id).await.unwrap();
     let reason = c.failure_reason.unwrap();
     assert!(
-        reason.contains(nm::campaign::launch::ORPHANED) && reason.contains("gave up after 1"),
+        reason.contains(paperwing::campaign::launch::ORPHANED)
+            && reason.contains("gave up after 1"),
         "{reason}"
     );
     let failed: Option<DateTime<Utc>> =

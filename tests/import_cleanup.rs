@@ -9,7 +9,7 @@ mod common;
 use axum::http::StatusCode;
 use axum_test::multipart::{MultipartForm, Part};
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::workspaces::roles::Role;
+use paperwing::workspaces::roles::Role;
 use sqlx::PgPool;
 
 fn left_behind(dir: &std::path::Path) -> Vec<String> {

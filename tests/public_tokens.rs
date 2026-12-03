@@ -7,7 +7,7 @@
 //! center, so `Purpose::Preference` and its 90-day TTL were deleted in Task 5. See `Purpose`.
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use nm::{
+use paperwing::{
     config::SecretKey,
     crypto::secrets::Secrets,
     error::ApiError,
@@ -43,8 +43,8 @@ fn token(purpose: Purpose, age_days: i64) -> Token {
 /// builds and what this reproduces.
 fn sign(master: u8, payload: &serde_json::Value) -> String {
     let payload = serde_json::to_vec(payload).unwrap();
-    let key = nm::crypto::tokens::hmac_sha256(&[master; 32], PUBLIC_DOMAIN.as_bytes());
-    let mac = nm::crypto::tokens::hmac_sha256(&key, &payload);
+    let key = paperwing::crypto::tokens::hmac_sha256(&[master; 32], PUBLIC_DOMAIN.as_bytes());
+    let mac = paperwing::crypto::tokens::hmac_sha256(&key, &payload);
     format!(
         "{}.{}",
         URL_SAFE_NO_PAD.encode(&payload),
@@ -151,8 +151,8 @@ fn the_purpose_is_part_of_what_is_signed() {
 #[test]
 fn a_token_signed_under_another_domain_is_refused() {
     let payload = serde_json::to_vec(&token(Purpose::Unsubscribe, 0)).unwrap();
-    let key = nm::crypto::tokens::hmac_sha256(&[7u8; 32], b"nm:selection:v3");
-    let mac = nm::crypto::tokens::hmac_sha256(&key, &payload);
+    let key = paperwing::crypto::tokens::hmac_sha256(&[7u8; 32], b"nm:selection:v3");
+    let mac = paperwing::crypto::tokens::hmac_sha256(&key, &payload);
     let forged = format!(
         "{}.{}",
         URL_SAFE_NO_PAD.encode(&payload),

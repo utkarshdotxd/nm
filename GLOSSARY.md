@@ -1,6 +1,6 @@
 # Glossary
 
-The domain vocabulary of NM. Use these terms, not synonyms, in code, issues and tests. The M1a entries are taken from §3 of `.scratch/email-platform/specs/2026-11-11-m1a-contact-core.md`; the M1b entries from §3, §4, §7 and §8 of `.scratch/email-platform/specs/2026-11-12-m1b-segments.md`.
+The domain vocabulary of Paperwing. Use these terms, not synonyms, in code, issues and tests. The M1a entries are taken from §3 of `.scratch/email-platform/specs/2026-11-11-m1a-contact-core.md`; the M1b entries from §3, §4, §7 and §8 of `.scratch/email-platform/specs/2026-11-12-m1b-segments.md`.
 
 **Contact** — a person in one workspace, identified by email address. Has built-in `first_name` and `last_name`, a timezone, and values for the workspace's custom fields. A contact belongs to exactly one workspace; the same address in two workspaces is two unrelated contacts.
 

@@ -10,7 +10,7 @@ use std::net::SocketAddr;
 
 use axum::Router;
 use axum_test::{TestRequest, TestServer};
-use nm::{
+use paperwing::{
     app::{self, AppState},
     config::{Config, LogFormat, SecretKey},
     http::request_meta::RequestMeta,
@@ -60,7 +60,7 @@ impl TestApp {
     /// An app whose DNS checker asks `resolver` and not the host's nameservers.
     pub async fn with_resolver(
         pool: PgPool,
-        resolver: nm::sending_domains::dns::Resolver,
+        resolver: paperwing::sending_domains::dns::Resolver,
     ) -> TestApp {
         let mut state =
             AppState::new(pool.clone(), test_config("postgres://unused")).expect("app state");
@@ -91,7 +91,7 @@ pub fn test_server(router: Router) -> TestServer {
 pub const PW: &str = "correct horse battery";
 
 pub async fn create_user(pool: &PgPool, email: &str, password: &str, instance_admin: bool) -> Uuid {
-    nm::users::create_user(pool, email, password, None, instance_admin)
+    paperwing::users::create_user(pool, email, password, None, instance_admin)
         .await
         .expect("create user")
 }
@@ -143,11 +143,11 @@ impl TestApp {
 
 /// Creates a workspace through the library (so it is audited like a real one), owned by `owner`.
 pub async fn create_workspace(pool: &PgPool, owner: Uuid, slug: &str) -> Uuid {
-    nm::workspaces::create_workspace(
+    paperwing::workspaces::create_workspace(
         pool,
         &RequestMeta::default(),
         owner,
-        nm::workspaces::NewWorkspace {
+        paperwing::workspaces::NewWorkspace {
             slug: slug.to_owned(),
             name: slug.to_owned(),
             timezone: None,

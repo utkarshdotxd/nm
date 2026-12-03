@@ -174,7 +174,7 @@ pub async fn clear_totp(db: &mut PgConnection, user_id: Uuid) -> sqlx::Result<()
     Ok(())
 }
 
-/// Operator recovery for a user locked out of their second factor (`nm admin disable-mfa`):
+/// Operator recovery for a user locked out of their second factor (`paperwing admin disable-mfa`):
 /// clears TOTP and the recovery codes, signs the user out everywhere and audits it as the system.
 /// One transaction, so a crash cannot leave MFA cleared with sessions still live, or the other
 /// way round. 404 if no user has that email.

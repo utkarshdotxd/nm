@@ -9,7 +9,7 @@ export default defineConfig({
   // `manifest` is what scripts/check-bundle.mjs measures the initial JS from.
   build: { manifest: true },
   server: {
-    // Run the backend with NM_PUBLIC_URL=http://localhost:5173 so its cookies match this origin.
+    // Run the backend with PAPERWING_PUBLIC_URL=http://localhost:5173 so its cookies match this origin.
     proxy: { "/api": "http://127.0.0.1:8080" },
   },
 });

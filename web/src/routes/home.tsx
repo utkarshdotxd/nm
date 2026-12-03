@@ -160,7 +160,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto max-w-xl p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-semibold">NM</h1>
+        <h1 className="text-2xl font-semibold">Paperwing</h1>
         {data ? (
           <p className="flex items-center gap-3">
             <span>Signed in as {data.email}</span>

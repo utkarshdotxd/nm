@@ -166,7 +166,7 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::workspaces::roles::Role;
+use paperwing::workspaces::roles::Role;
 
 struct Tenant {
     id: Uuid,
@@ -568,7 +568,7 @@ async fn an_over_deep_stored_ast_is_refused(pool: PgPool) {
     // `tag::Node` re-validates nothing, so the depth cap every renderer's recursion assumes is
     // not a property of a row.
     let mut deep = json!([]);
-    for _ in 0..=nm::template::tag::MAX_DEPTH {
+    for _ in 0..=paperwing::template::tag::MAX_DEPTH {
         deep = json!([{"Present": {"key": "first_name", "body": deep}}]);
     }
 
@@ -808,7 +808,7 @@ async fn a_link_scheme_outside_the_allowlist_is_refused_at_save(pool: PgPool) {
 #[sqlx::test]
 async fn too_many_blocks_is_refused(pool: PgPool) {
     let t = tenant(&pool, "acme").await;
-    let flat: Vec<serde_json::Value> = (0..nm::template::routes::MAX_BLOCKS + 1)
+    let flat: Vec<serde_json::Value> = (0..paperwing::template::routes::MAX_BLOCKS + 1)
         .map(|_| json!({"type": "Divider"}))
         .collect();
     let r = t
@@ -820,7 +820,7 @@ async fn too_many_blocks_is_refused(pool: PgPool) {
     assert_eq!(error_fields(&r), ["tree"]);
 
     // Width inside a `Columns` counts too: depth is bounded, width is not.
-    let wide: Vec<serde_json::Value> = (0..nm::template::routes::MAX_BLOCKS)
+    let wide: Vec<serde_json::Value> = (0..paperwing::template::routes::MAX_BLOCKS)
         .map(|_| json!({"type": "Divider"}))
         .collect();
     let r = t
@@ -1024,7 +1024,10 @@ async fn a_blocks_template_stores_both_renditions_and_a_raw_one_stores_only_the_
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert_eq!(version as u32, nm::template::render::MARKER_FORMAT_VERSION);
+        assert_eq!(
+            version as u32,
+            paperwing::template::render::MARKER_FORMAT_VERSION
+        );
         let key: String =
             sqlx::query_scalar("select compiled->>'fingerprint' from templates where id = $1")
                 .bind(id)
@@ -1124,7 +1127,7 @@ async fn a_raw_mjml_template_with_a_quoted_fallback_in_a_link_saves_and_previews
 #[sqlx::test]
 async fn a_source_past_the_cap_is_refused(pool: PgPool) {
     let t = tenant(&pool, "acme").await;
-    let big = "x".repeat(nm::template::routes::MAX_SOURCE + 1);
+    let big = "x".repeat(paperwing::template::routes::MAX_SOURCE + 1);
     let r = t
         .editor
         .post(&templates_path(t.id))
@@ -1136,7 +1139,7 @@ async fn a_source_past_the_cap_is_refused(pool: PgPool) {
     t.editor
         .post(&templates_path(t.id))
         .json(&json!({"name": "ok", "kind": "html",
-                      "source": "x".repeat(nm::template::routes::MAX_SOURCE)}))
+                      "source": "x".repeat(paperwing::template::routes::MAX_SOURCE)}))
         .await
         .assert_status(StatusCode::CREATED);
 }
@@ -1195,7 +1198,7 @@ async fn template_preview_has_its_own_budget_not_the_segment_builders(pool: PgPo
     // One past the segment preview's whole window. Sharing one counter let an operator typing in
     // the block editor starve the segment builder in the same workspace, and the other way round;
     // they are unrelated features and this is what says so.
-    for i in 1..=nm::http::rate_limit::PREVIEW_PER_MINUTE + 1 {
+    for i in 1..=paperwing::http::rate_limit::PREVIEW_PER_MINUTE + 1 {
         let r = preview_stored(&t, id).await;
         r.assert_status_ok();
         assert!(

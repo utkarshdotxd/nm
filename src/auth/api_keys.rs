@@ -222,6 +222,7 @@ pub async fn create(
             id: key_id,
             name,
             role,
+            // `nm_` is the product's old name, kept (ADR 0006): every key already issued carries it.
             key: format!("nm_{prefix}_{secret}"),
             created_at,
         }),
