@@ -14,7 +14,7 @@ mod common;
 use std::collections::HashMap;
 
 use common::{PW, create_user, create_workspace};
-use nm::{
+use paperwing::{
     config::SecretKey,
     crypto::secrets::Secrets,
     custom_fields::FieldKind,
@@ -1103,7 +1103,7 @@ async fn a_list_scope_refusal_does_not_reach_the_suppressed_field(pool: PgPool) 
     // Through the writer the preference center uses, not a row built here: a hand-written row
     // would only prove this file's reading of the schema.
     let mut conn = pool.acquire().await.expect("a connection");
-    nm::suppressions::unsubscribe_list(
+    paperwing::suppressions::unsubscribe_list(
         &mut conn,
         &Secrets::new(&SecretKey([7u8; 32])),
         fx.ws,

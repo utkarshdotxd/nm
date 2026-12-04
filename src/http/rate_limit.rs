@@ -18,7 +18,7 @@
 //! worth a ring buffer per workspace.
 //!
 //! shortcut: the counter is per process, so N instances behind a load balancer allow N times the
-//! limit; move it to a shared store when NM is run as more than one instance.
+//! limit; move it to a shared store when Paperwing is run as more than one instance.
 //!
 //! shortcut: the **key** of the four authenticated limiters is `workspace_id`, so every
 //! per-minute figure below bounds one workspace and the bound on the shared pool is
@@ -148,7 +148,7 @@ pub const DNS_CHECK_PER_MINUTE: u32 = 10;
 ///
 /// **The deployment that collapses every client into one key, and it is the documented one.**
 /// `request_meta::client_ip` returns the peer address unless `trust_proxy_headers` is on, and that
-/// flag defaults to `false`. NM is meant to run behind a reverse proxy (see
+/// flag defaults to `false`. Paperwing is meant to run behind a reverse proxy (see
 /// `http::security_headers`), so on a default configuration behind one, *every* public request
 /// keys on the proxy's address: one window, sixty requests a minute for the whole internet, and
 /// the 61st person to click their confirmation link after a send gets a `429`. `app::serve` warns
@@ -160,10 +160,10 @@ pub const DNS_CHECK_PER_MINUTE: u32 = 10;
 /// and must only do so when the proxy is theirs** — the header is client-controlled otherwise.
 ///
 /// **What the e2e harness spends against it, which is the other thing this number has to clear.**
-/// `web/playwright.config.ts` runs `workers: 1` against one `nm serve`, so without help every
+/// `web/playwright.config.ts` runs `workers: 1` against one `paperwing serve`, so without help every
 /// request in the whole run would key on `127.0.0.1` and share one window of sixty — and `check`
 /// counts refusals, so once tripped it stays tripped for the minute. `web/e2e/support/server.ts`
-/// therefore sets `NM_TRUST_PROXY_HEADERS`, and each spec that touches a public page claims an
+/// therefore sets `PAPERWING_TRUST_PROXY_HEADERS`, and each spec that touches a public page claims an
 /// `X-Forwarded-For` of its own, so the budget is per spec file rather than per run.
 /// Four specs do today, each on an address of its own:
 ///

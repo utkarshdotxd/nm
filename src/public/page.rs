@@ -102,7 +102,7 @@ background:var(--surface);color:var(--fg);cursor:pointer}";
 /// Wraps `body` in the page. `title` is escaped here; **`body` is not** — it is HTML the caller
 /// built, and every value it interpolated is the caller's to put through [`esc`] first.
 ///
-/// `Cache-Control: no-store` is set here because NM is documented as running behind a reverse
+/// `Cache-Control: no-store` is set here because Paperwing is documented as running behind a reverse
 /// proxy: a preference center page naming which lists a named person is on is exactly the 200
 /// `text/html` with no `Set-Cookie` and no `Vary` that an nginx `proxy_cache` will keep and hand
 /// to the next caller.

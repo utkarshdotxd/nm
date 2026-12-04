@@ -5,7 +5,7 @@
 mod common;
 
 use common::{PW, create_user, create_workspace};
-use nm::lists::MembershipSource;
+use paperwing::lists::MembershipSource;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -158,7 +158,7 @@ async fn an_import_cannot_name_another_workspaces_list(pool: PgPool) {
 use axum::http::StatusCode;
 use axum_test::multipart::{MultipartForm, Part};
 use common::{TestApp, add_member};
-use nm::{
+use paperwing::{
     contacts::import::{
         ColumnTarget, ContactField,
         sniff::{Sniffed, sniff},
@@ -352,7 +352,7 @@ fn def(key: &str, label: &str, archived: bool) -> Definition {
         id: Uuid::now_v7(),
         key: key.to_owned(),
         label: label.to_owned(),
-        kind: nm::custom_fields::FieldKind::Text,
+        kind: paperwing::custom_fields::FieldKind::Text,
         options: vec![],
         archived_at: archived.then(chrono::Utc::now),
     }
@@ -498,7 +498,7 @@ async fn a_three_megabyte_upload_is_accepted(pool: PgPool) {
 
 // ---- Task 4: COPY into staging -----------------------------------------------------------------
 
-use nm::{
+use paperwing::{
     config::SecretKey,
     contacts::import::{
         Dedup, ImportJob,
@@ -797,7 +797,7 @@ async fn a_row_wider_than_its_header_is_an_error_row_but_a_trailing_delimiter_is
 
 // ---- Task 4, fix round 1: the parser's two growth paths, and their caps ------------------------
 
-use nm::contacts::import::{routes::MAX_IMPORT_COLUMNS, staging::MAX_RECORD_BYTES};
+use paperwing::contacts::import::{routes::MAX_IMPORT_COLUMNS, staging::MAX_RECORD_BYTES};
 
 #[sqlx::test]
 async fn a_row_with_more_fields_than_the_column_cap_is_refused_and_the_rows_after_it_stage(
@@ -981,7 +981,7 @@ async fn a_row_over_the_record_byte_cap_is_refused_for_its_length_not_its_width(
 
 // ---- Task 5: the set-based upsert ---------------------------------------------------------------
 
-use nm::{
+use paperwing::{
     contacts::import::staging::{UpsertCounts, upsert_from_staging},
     error::ApiError,
 };
@@ -1680,7 +1680,7 @@ async fn a_record_of_exactly_the_column_cap_is_accepted_and_one_more_is_not(pool
 
 // ---- Task 6: what an import may and may not do to memberships and tags ------------------------
 
-use nm::lists::MembershipStatus;
+use paperwing::lists::MembershipStatus;
 
 /// A list in this workspace. `double_optin` decides what a fresh membership is written as, and
 /// nothing here depends on the list's name.
@@ -2263,7 +2263,7 @@ async fn skip_existing_writes_no_tags_and_no_membership_either(pool: PgPool) {
 /// hand-written row: the point of these tests is that what that page writes is what the importer
 /// honours, and a row built here by hand would only prove this file's reading of the schema.
 async fn refuse_list(conn: &mut PgConnection, ws: Uuid, list: Uuid, email: &str) {
-    nm::suppressions::unsubscribe_list(conn, &secrets(), ws, list, email)
+    paperwing::suppressions::unsubscribe_list(conn, &secrets(), ws, list, email)
         .await
         .expect("refuse one list");
 }
@@ -2486,13 +2486,13 @@ async fn a_refusal_of_one_list_leaves_every_other_list_mailable(pool: PgPool) {
         "and the one she left does not, whatever the membership row says"
     );
     assert!(
-        !nm::suppressions::is_suppressed(&mut *tx, &secrets(), ws, "ada@example.com")
+        !paperwing::suppressions::is_suppressed(&mut *tx, &secrets(), ws, "ada@example.com")
             .await
             .unwrap(),
         "nothing address-level may read it: this is what the contact detail screen asks"
     );
     assert_eq!(
-        nm::suppressions::blocking_suppression(&mut *tx, &secrets(), ws, "ada@example.com")
+        paperwing::suppressions::blocking_suppression(&mut *tx, &secrets(), ws, "ada@example.com")
             .await
             .unwrap(),
         None,
@@ -3679,7 +3679,7 @@ async fn the_list_is_cursor_paginated_and_ordered_newest_first(pool: PgPool) {
 use std::time::Duration;
 
 use common::api_key;
-use nm::{
+use paperwing::{
     contacts::import::routes::{
         MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, sweep_orphaned_uploads, sweep_running_imports,
     },

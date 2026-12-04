@@ -1,6 +1,10 @@
-# NM
+# Paperwing
 
 Open-source (AGPL-3.0), self-hosted email marketing platform in Rust and Postgres.
+
+Paperwing was called NM until December 2026. Every `PAPERWING_` setting is still read under its old
+`NM_` name, so an existing `.env` or deployment keeps working; `PAPERWING_` wins when both are set.
+What still carries the old name, and why, is in `docs/adr/0006-renamed-nm-to-paperwing.md`.
 
 ## Quick start
 
@@ -18,9 +22,9 @@ From a fresh clone to a signed-in browser, in order:
 docker compose -f docker-compose.dev.yml -p nm up -d
 
 # 2. `.env`, with a secret key. Compose loads this file into the dev container; without
-#    NM_SECRET_KEY the server exits before it binds a port.
+#    PAPERWING_SECRET_KEY the server exits before it binds a port.
 cp .env.example .env
-printf 'NM_SECRET_KEY=%s\n' "$(bash scripts/dev.sh cargo run -q -- keys generate | tr -d '\r')" >> .env
+printf 'PAPERWING_SECRET_KEY=%s\n' "$(bash scripts/dev.sh cargo run -q -- keys generate | tr -d '\r')" >> .env
 
 # 3. Schema.
 bash scripts/dev.sh cargo run -q -- migrate
@@ -39,25 +43,25 @@ bash scripts/dev-serve.sh cargo run -q -- serve
 
 ## The three run modes
 
-Serving and sending are separate processes, and **`nm serve` does not send**:
+Serving and sending are separate processes, and **`paperwing serve` does not send**:
 
 | command | HTTP API | sends queued mail |
 | --- | --- | --- |
-| `nm serve` (the default when no subcommand is given) | yes | no |
-| `nm worker` | no | yes |
-| `nm all` | yes | yes |
+| `paperwing serve` (the default when no subcommand is given) | yes | no |
+| `paperwing worker` | no | yes |
+| `paperwing all` | yes | yes |
 
-That split is the point. Scaling the API means more `nm serve` replicas, and it must not thereby
+That split is the point. Scaling the API means more `paperwing serve` replicas, and it must not thereby
 multiply the send rate — four API replicas and one worker send at one worker's rate. The worker
-also has a Postgres pool of its own, `NM_WORKER_POOL_SIZE` (default 10), because `/readyz` reads an
+also has a Postgres pool of its own, `PAPERWING_WORKER_POOL_SIZE` (default 10), because `/readyz` reads an
 exhausted pool as not ready: sending drawing on the API's twenty connections would let a batch of
-mail take the API down. `NM_WORKER_CONCURRENCY` (default 4) is how many messages one tick sends at
+mail take the API down. `PAPERWING_WORKER_CONCURRENCY` (default 4) is how many messages one tick sends at
 once; a tick claims sixteen and stops starting new sends once it has spent half the job lease, so
 it can never outlive the claim it is working under. Campaign messages go through a second loop of
-their own, `NM_WORKER_CAMPAIGN_CONCURRENCY` (default 32) at a time, so a campaign never holds up a
+their own, `PAPERWING_WORKER_CAMPAIGN_CONCURRENCY` (default 32) at a time, so a campaign never holds up a
 confirmation email.
 
-**Sending needs `NM_PUBLIC_URL` to be `https`.** Every message carries a one-click unsubscribe
+**Sending needs `PAPERWING_PUBLIC_URL` to be `https`.** Every message carries a one-click unsubscribe
 link built from it, and a non-`https` one is refused — so on the default `http://localhost:8080`
 the worker refuses every confirmation email. Both worker modes say so at startup rather than once
 per message: a warning on localhost, and a refusal to start on any host subscribers could reach.
@@ -99,4 +103,4 @@ Node and pnpm live in the dev container too:
   `openapi.json` changed. `gen:api` calls it, so there is one copy of the generation logic
 
 For the Vite dev server (`pnpm --dir web dev`, port 5173) run the backend with
-`NM_PUBLIC_URL=http://localhost:5173`, so its session cookie matches the origin the browser sees.
+`PAPERWING_PUBLIC_URL=http://localhost:5173`, so its session cookie matches the origin the browser sees.

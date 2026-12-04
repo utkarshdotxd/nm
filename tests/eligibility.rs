@@ -8,10 +8,10 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::crypto::suppression_hmac;
-use nm::error::ApiError;
-use nm::suppressions::{Reason, Scope, is_suppressed};
-use nm::workspaces::roles::Role;
+use paperwing::crypto::suppression_hmac;
+use paperwing::error::ApiError;
+use paperwing::suppressions::{Reason, Scope, is_suppressed};
+use paperwing::workspaces::roles::Role;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -482,9 +482,10 @@ async fn an_address_that_will_not_normalise_is_an_error_not_a_go_ahead(pool: PgP
             .await
             .unwrap()
     );
-    let err = nm::suppressions::blocking_suppression(&pool, secrets, ws, "no spaces@allowed")
-        .await
-        .unwrap_err();
+    let err =
+        paperwing::suppressions::blocking_suppression(&pool, secrets, ws, "no spaces@allowed")
+            .await
+            .unwrap_err();
     assert!(matches!(err, ApiError::Internal(_)));
     let ApiError::Internal(cause) = err else {
         unreachable!()

@@ -477,7 +477,7 @@ async fn relying_party_comes_from_public_url(pool: PgPool) {
     let start = register_start(&app, "x").await.json::<Value>();
     assert_eq!(
         start["options"]["rp"],
-        json!({ "name": "NM", "id": "localhost" })
+        json!({ "name": "Paperwing", "id": "localhost" })
     );
 }
 

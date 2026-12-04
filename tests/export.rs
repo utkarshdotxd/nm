@@ -8,7 +8,7 @@ mod common;
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, api_key, create_user, create_workspace, post_raw};
 use futures_util::StreamExt;
-use nm::{
+use paperwing::{
     audit::Actor,
     contacts::{ContactFilter, export, export::MAX_CONCURRENT_EXPORTS},
     http::{rate_limit::EXPORT_PER_MINUTE, request_meta::RequestMeta},
@@ -1035,7 +1035,7 @@ async fn a_query_that_dies_mid_stream_aborts_the_body_and_is_audited_incomplete(
 async fn exports_are_rate_limited_per_workspace(pool: PgPool) {
     let (ws, _owner, admin) = workspace(&pool, "acme").await;
     insert(&pool, ws, "a@example.com", "A").await;
-    for _ in 0..nm::http::rate_limit::EXPORT_PER_MINUTE {
+    for _ in 0..paperwing::http::rate_limit::EXPORT_PER_MINUTE {
         let r = admin.post(&export_uri(ws)).json(&json!({})).await;
         r.assert_status_ok();
         assert!(r.headers().contains_key("ratelimit-remaining"));
@@ -1046,7 +1046,7 @@ async fn exports_are_rate_limited_per_workspace(pool: PgPool) {
     assert!(!r.text().contains("a@example.com"));
     assert_eq!(
         audit_rows(&pool).await.len(),
-        nm::http::rate_limit::EXPORT_PER_MINUTE as usize,
+        paperwing::http::rate_limit::EXPORT_PER_MINUTE as usize,
         "a refused export is not an export"
     );
 }
@@ -1059,7 +1059,7 @@ async fn exports_are_rate_limited_per_workspace(pool: PgPool) {
 async fn a_refused_export_keeps_the_rate_limit_headers_it_spent(pool: PgPool) {
     let (ws, _owner, admin) = workspace(&pool, "acme").await;
     insert(&pool, ws, "a@example.com", "A").await;
-    let limit = nm::http::rate_limit::EXPORT_PER_MINUTE.to_string();
+    let limit = paperwing::http::rate_limit::EXPORT_PER_MINUTE.to_string();
     for (body, status, why) in [
         // Every refusal that leaves the handler past the quota check: `filter()`'s two, and the
         // segment that is not this workspace's.

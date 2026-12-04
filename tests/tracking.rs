@@ -10,7 +10,7 @@ use axum::http::{Method, StatusCode};
 use axum_test::TestResponse;
 use chrono::{DateTime, Utc};
 use common::{PW, TestApp, create_user, create_workspace};
-use nm::{
+use paperwing::{
     config::SecretKey,
     crypto::secrets::Secrets,
     http::rate_limit::TRACK_PER_MINUTE,

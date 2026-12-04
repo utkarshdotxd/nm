@@ -7,7 +7,7 @@
 //! Plain TCP on `127.0.0.1`: a test cannot present a certificate a TLS client would accept, so
 //! the transport is built with [`Transports::plaintext_for_tests`].
 //!
-//! [`Transports::plaintext_for_tests`]: nm::relay::transport::Transports::plaintext_for_tests
+//! [`Transports::plaintext_for_tests`]: paperwing::relay::transport::Transports::plaintext_for_tests
 
 use std::{
     net::SocketAddr,

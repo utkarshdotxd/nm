@@ -5,7 +5,7 @@ mod common;
 use axum::http::StatusCode;
 use axum_extra::extract::cookie::{Cookie, SameSite};
 use common::{PW, TestApp, create_user};
-use nm::{
+use paperwing::{
     crypto::tokens::sha256,
     error::ApiError,
     http::request_meta::RequestMeta,
@@ -291,7 +291,7 @@ async fn absolute_expiry_ends_an_active_session(pool: PgPool) {
 async fn pending_mfa_session_is_never_accepted(pool: PgPool) {
     let mut app = TestApp::new(pool.clone()).await;
     let id = create_user(&pool, "ops@example.com", PW, false).await;
-    let pending = nm::auth::sessions::create(&pool, id, true, &RequestMeta::default())
+    let pending = paperwing::auth::sessions::create(&pool, id, true, &RequestMeta::default())
         .await
         .unwrap();
     app.server
@@ -370,7 +370,7 @@ async fn expired_sessions_are_swept(pool: PgPool) {
     let id = create_user(&pool, "ops@example.com", PW, false).await;
     app.login("ops@example.com", PW).await;
     // A long-dead session of another sign-in, which nothing will ever present again.
-    let dead = nm::auth::sessions::create(&pool, id, false, &RequestMeta::default())
+    let dead = paperwing::auth::sessions::create(&pool, id, false, &RequestMeta::default())
         .await
         .unwrap();
     sqlx::query("update sessions set expires_at = now() - interval '1 day' where id_hash = $1")

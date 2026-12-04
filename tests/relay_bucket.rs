@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! The relay token bucket (`nm::relay::bucket::take`).
+//! The relay token bucket (`paperwing::relay::bucket::take`).
 //!
 //! **Every quantity here that depends on elapsed time is asserted as a bound, never as an
 //! equality.** The refill is `floor(elapsed_seconds * limit / 60)`: with a limit of 60 that is one
@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use nm::relay::bucket::take;
+use paperwing::relay::bucket::take;
 use sqlx::{Connection, PgConnection, PgPool};
 use tokio::sync::Barrier;
 use uuid::Uuid;

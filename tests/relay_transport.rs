@@ -16,7 +16,7 @@ use std::{
 
 use common::smtp_sink::{AfterData, Script, Sink};
 use lettre::address::Envelope;
-use nm::relay::{
+use paperwing::relay::{
     Relay, Security,
     transport::{DAILY_COOL_DOWN, DEFER_COOL_DOWN, JOB_LEASE, Outcome, Transports},
 };

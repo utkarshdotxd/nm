@@ -662,7 +662,7 @@ pub struct BulkResult {
     /// never be above it, because the set was written down and nothing re-evaluates a predicate.
     pub issued: u64,
     /// Only for `subscribe`: the status the new memberships were written with. `pending` means
-    /// the contacts are on a double-opt-in list and not mailable until they confirm, and NM has
+    /// the contacts are on a double-opt-in list and not mailable until they confirm, and Paperwing has
     /// no confirmation flow yet: `affected` is not a count of people who can be mailed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<MembershipStatus>,

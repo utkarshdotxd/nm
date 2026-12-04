@@ -25,7 +25,7 @@ const HEADERS: [(HeaderName, &str); 4] = [
 
 /// Paths whose responses a shared cache must never keep a copy of.
 ///
-/// The whole API: NM is meant to run behind a reverse proxy, and `GET /api/v1/me` is a 200
+/// The whole API: Paperwing is meant to run behind a reverse proxy, and `GET /api/v1/me` is a 200
 /// `application/json` with no `Set-Cookie` and no `Vary` — exactly what an nginx `proxy_cache`,
 /// Varnish or a CDN will happily store and hand to the next caller. Its body carries the
 /// signed-in user's email, `is_instance_admin`, workspaces and `csrf_token`, and that token is a

@@ -19,7 +19,7 @@ use std::{sync::Arc, time::Duration};
 
 use chrono::{DateTime, Utc};
 use common::smtp_sink::{AfterData, Script, Sink};
-use nm::{
+use paperwing::{
     config::Config,
     crypto::secrets::Secrets,
     db,

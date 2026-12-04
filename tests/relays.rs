@@ -11,7 +11,7 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::workspaces::roles::Role;
+use paperwing::workspaces::roles::Role;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -281,7 +281,7 @@ async fn add_relay(t: &Tenant, name: &str, password: Option<&str>) -> Uuid {
 }
 
 async fn stored_password(t: &Tenant, id: Uuid) -> Option<String> {
-    nm::relay::password(&t.admin.pool, &t.admin.state.secrets, t.id, id)
+    paperwing::relay::password(&t.admin.pool, &t.admin.state.secrets, t.id, id)
         .await
         .unwrap()
 }
@@ -354,18 +354,18 @@ async fn the_password_round_trips_through_secrets(pool: PgPool) {
     let r = t.admin.post(&relays_path(t.id)).json(&tls).await;
     r.assert_status(StatusCode::CREATED);
     assert_eq!(r.json::<Value>()["security"], json!("implicit_tls"));
-    let relays = nm::relay::enabled_relays(&pool, t.id).await.unwrap();
+    let relays = paperwing::relay::enabled_relays(&pool, t.id).await.unwrap();
     let securities: Vec<_> = relays
         .iter()
         .map(|r| (r.name.as_str(), r.security))
         .collect();
-    assert!(securities.contains(&("tls", nm::relay::Security::ImplicitTls)));
-    assert!(securities.contains(&("primary", nm::relay::Security::StartTls)));
+    assert!(securities.contains(&("tls", paperwing::relay::Security::ImplicitTls)));
+    assert!(securities.contains(&("primary", paperwing::relay::Security::StartTls)));
 
     // Scoped by workspace, like every read here: another workspace's id finds nothing.
     let other = tenant(&pool, "globex").await;
-    let err = nm::relay::password(&pool, &t.admin.state.secrets, other.id, id).await;
-    assert!(matches!(err, Err(nm::error::ApiError::NotFound)));
+    let err = paperwing::relay::password(&pool, &t.admin.state.secrets, other.id, id).await;
+    assert!(matches!(err, Err(paperwing::error::ApiError::NotFound)));
 }
 
 #[sqlx::test]
@@ -549,7 +549,7 @@ async fn enabled_relays_orders_by_failover_then_id(pool: PgPool) {
             .await
             .unwrap();
     }
-    let names: Vec<String> = nm::relay::enabled_relays(&mut *tx, ws)
+    let names: Vec<String> = paperwing::relay::enabled_relays(&mut *tx, ws)
         .await
         .unwrap()
         .into_iter()
@@ -624,7 +624,7 @@ async fn relay_writes_take_admin_and_bad_input_is_422(pool: PgPool) {
     let padded = "  s3cret  ";
     let spaced = add_relay(&t, "padded", Some(padded)).await;
     assert_eq!(
-        nm::relay::password(&t.admin.pool, &t.admin.state.secrets, t.id, spaced)
+        paperwing::relay::password(&t.admin.pool, &t.admin.state.secrets, t.id, spaced)
             .await
             .unwrap()
             .as_deref(),

@@ -10,7 +10,7 @@ use std::{future::IntoFuture, time::Duration};
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::{
+use paperwing::{
     config::Config,
     error::ApiError,
     http::rate_limit::PREVIEW_PER_MINUTE,
@@ -832,7 +832,7 @@ async fn a_save_in_flight_holds_its_definitions_so_an_archive_waits(pool: PgPool
     let field = create_field(&app, ws, "plan").await;
     let mut tx = pool.begin().await.unwrap();
     let doc = plan_is("pro");
-    nm::segments::parse_new_rules(&mut tx, ws, &doc)
+    paperwing::segments::parse_new_rules(&mut tx, ws, &doc)
         .await
         .expect("parses while the field is live");
 
@@ -929,7 +929,7 @@ async fn a_foreign_rename_cannot_probe_for_a_sibling_name(pool: PgPool) {
 /// answers 422 to, and must for what `null` clears.
 #[test]
 fn the_patch_schema_is_nullable_only_where_null_means_something() {
-    let doc = serde_json::to_value(nm::openapi::spec()).unwrap();
+    let doc = serde_json::to_value(paperwing::openapi::spec()).unwrap();
     let schema = &doc["components"]["schemas"]["UpdateSegment"];
     let props = &schema["properties"];
     let nullable = |field: &str| {
@@ -967,7 +967,7 @@ async fn a_purge_does_not_wait_for_a_save_in_flight(pool: PgPool) {
 
     let mut tx = pool.begin().await.unwrap();
     let doc = plan_is("pro");
-    nm::segments::parse_new_rules(&mut tx, ws, &doc)
+    paperwing::segments::parse_new_rules(&mut tx, ws, &doc)
         .await
         .expect("a save holds its definitions");
     sqlx::query(

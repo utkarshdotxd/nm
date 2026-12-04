@@ -271,7 +271,7 @@ const IMPORT_FILE = `Email,${LONG_COLUMN}\nada@example.test,${LONG_CELL}\n`;
 const CAPPED_FILE = `Email,${LONG_COLUMN}\n${Array.from({ length: 10_003 }, (_, n) => `cap${n}@example.test,${LONG_CELL}`).join("\n")}\n`;
 
 const SCREENS: Screen[] = [
-  { name: "home", path: () => "/", ready: heading("NM") },
+  { name: "home", path: () => "/", ready: heading("Paperwing") },
   { name: "new workspace", path: () => "/workspaces/new", ready: heading("Create workspace") },
   { name: "contacts", path: () => `/w/${SLUG}/contacts`, ready: (p) => p.getByRole("grid", { name: "Contacts" }) },
   {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! The worker's claim protocol (`nm::worker`), held against the contract in
+//! The worker's claim protocol (`paperwing::worker`), held against the contract in
 //! `comment on table jobs` — the authority for it, which supersedes the query in
 //! `0023_forms_and_jobs.sql`.
 //!
@@ -21,7 +21,7 @@
 
 use std::time::Duration;
 
-use nm::worker::{claim, complete, defer, fail};
+use paperwing::worker::{claim, complete, defer, fail};
 use sqlx::{Connection, PgConnection, PgPool};
 use tokio::{sync::Barrier, time::timeout};
 use uuid::Uuid;
@@ -467,7 +467,7 @@ async fn nothing_deletes_a_jobs_row(pool: PgPool) {
 /// `tests/lock_order.rs` holds `relay::bucket::TAKE` the same way and for the same reason.
 #[test]
 fn the_claim_statement_is_the_one_the_table_comment_states() {
-    let s = nm::worker::CLAIM;
+    let s = paperwing::worker::CLAIM;
     let set = s
         .find("where id in (")
         .expect("a single update with a subselect");

@@ -58,7 +58,7 @@ use std::{
 };
 
 use common::{PW, create_user, create_workspace};
-use nm::{
+use paperwing::{
     config::SecretKey,
     contacts::import::{
         ColumnTarget, ContactField, Dedup, ImportJob,

@@ -2,7 +2,7 @@
 
 // The sending-domain screen against stubbed API answers, in a real browser: what an operator
 // sees for an acknowledged domain, an unacknowledged one with a failing check, and a clean one,
-// and what the acknowledgement checkbox sends. No database and no `nm` server.
+// and what the acknowledgement checkbox sends. No database and no `paperwing` server.
 
 import { type Page, expect } from "@playwright/test";
 

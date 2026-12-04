@@ -1,6 +1,8 @@
 # Run the whole product on one machine: `docker compose up -d --build`, then https://localhost.
 # Guide: docs/run-locally.md. For Rust development use docker-compose.dev.yml instead.
 # `name:` keeps this apart from the dev stack (project `nm`), so neither touches the other's data.
+# Both keep the product's old name `nm`, as do the Postgres user and database: renaming them would
+# orphan the existing volumes (docs/adr/0006-renamed-nm-to-paperwing.md).
 name: nm-local
 
 services:
@@ -20,8 +22,8 @@ services:
     restart: unless-stopped
 
   # One-shot: makes a private CA and a certificate for the host `mailpit`, once, into a volume.
-  # nm only speaks SMTP over TLS (STARTTLS or SMTPS), so Mailpit needs a certificate nm trusts.
-  # bundle.pem is the system roots plus that CA; nm reads it through SSL_CERT_FILE.
+  # Paperwing only speaks SMTP over TLS (STARTTLS or SMTPS), so Mailpit needs a certificate it
+  # trusts. bundle.pem is the system roots plus that CA; Paperwing reads it through SSL_CERT_FILE.
   certs:
     image: alpine:3
     volumes:
@@ -58,21 +60,22 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  nm:
+  paperwing:
     build:
       context: .
       dockerfile: docker/Dockerfile
       args:
         CARGO_BUILD_JOBS: ${CARGO_BUILD_JOBS:-2}
-    # Server and worker in one process. Migrations run at startup (NM_AUTO_MIGRATE defaults on).
+    # Server and worker in one process. Migrations run at startup (PAPERWING_AUTO_MIGRATE defaults on).
     command: ["all"]
     environment:
-      NM_DATABASE_URL: postgres://nm:${POSTGRES_PASSWORD}@postgres:5432/nm
-      NM_SECRET_KEY: ${NM_SECRET_KEY:?set NM_SECRET_KEY in .env, see docs/run-locally.md}
+      PAPERWING_DATABASE_URL: postgres://nm:${POSTGRES_PASSWORD}@postgres:5432/nm
+      # An `.env` written before the rename has NM_SECRET_KEY, which still works.
+      PAPERWING_SECRET_KEY: ${PAPERWING_SECRET_KEY:-${NM_SECRET_KEY:?set PAPERWING_SECRET_KEY in .env, see docs/run-locally.md}}
       # The worker refuses to send unless this is https; Caddy provides it.
-      NM_PUBLIC_URL: https://localhost
+      PAPERWING_PUBLIC_URL: https://localhost
       # Caddy sets X-Forwarded-For; trust it so rate limits and audit rows see the real client.
-      NM_TRUST_PROXY_HEADERS: "true"
+      PAPERWING_TRUST_PROXY_HEADERS: "true"
       SSL_CERT_FILE: /certs/bundle.pem
     volumes:
       - certs:/certs:ro
@@ -91,7 +94,7 @@ services:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
     depends_on:
-      - nm
+      - paperwing
     restart: unless-stopped
 
 volumes:

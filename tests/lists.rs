@@ -4,8 +4,8 @@ mod common;
 
 use axum::http::StatusCode;
 use common::{PW, TestApp, add_member, api_key, create_user, create_workspace};
-use nm::lists::MembershipStatus;
-use nm::workspaces::roles::Role;
+use paperwing::lists::MembershipStatus;
+use paperwing::workspaces::roles::Role;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -695,7 +695,7 @@ async fn an_old_and_a_new_unsubscribe_row_both_read_as_written(pool: PgPool) {
 /// `where action like 'list.member\_r%'`, which never names the string at all.
 #[sqlx::test(migrations = false)]
 async fn migrations_leave_an_old_audit_row_as_written(pool: PgPool) {
-    let migrations = &nm::db::MIGRATOR;
+    let migrations = &paperwing::db::MIGRATOR;
     migrations.run_to(1, &pool).await.unwrap();
     let applied = || async {
         sqlx::query_scalar::<_, i64>("select count(*) from _sqlx_migrations")
@@ -784,7 +784,7 @@ async fn patching_a_list_field_to_null_is_refused_or_clears_it(pool: PgPool) {
 /// answers 422 to, and must for what `null` clears.
 #[test]
 fn the_list_patch_schema_is_nullable_only_where_null_means_something() {
-    let doc = serde_json::to_value(nm::openapi::spec()).unwrap();
+    let doc = serde_json::to_value(paperwing::openapi::spec()).unwrap();
     let schema = &doc["components"]["schemas"]["UpdateList"];
     let props = &schema["properties"];
     let nullable = |field: &str| {
@@ -1054,7 +1054,7 @@ async fn the_source_column_refuses_an_unknown_source(pool: PgPool) {
 /// the default migrated-and-empty database cannot see a backfill.
 #[sqlx::test(migrations = false)]
 async fn a_membership_from_before_provenance_reads_as_null(pool: PgPool) {
-    let migrations = &nm::db::MIGRATOR;
+    let migrations = &paperwing::db::MIGRATOR;
     migrations.run_to(17, &pool).await.unwrap();
     let (ws, list, contact) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
     for (sql, id) in [

@@ -29,7 +29,7 @@ use super::{TRACKING_TOKEN, UNSUBSCRIBE_TOKEN};
 /// What a send rendition adds to the operator's document.
 #[derive(Debug, Clone, Copy)]
 pub struct SystemFooter<'a> {
-    /// `NM_PUBLIC_URL`. The link is `{public_url}/u/{token}`, absolute, so it works in the plain
+    /// `PAPERWING_PUBLIC_URL`. The link is `{public_url}/u/{token}`, absolute, so it works in the plain
     /// text part too (issue 48).
     pub public_url: &'a url::Url,
     /// The brand kit's postal address. Written into the footer of a raw `mjml` or `html` template;

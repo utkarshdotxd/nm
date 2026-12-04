@@ -254,7 +254,7 @@ pub async fn setup(
     if done.rows_affected() == 0 {
         return Err(ApiError::Conflict("totp-already-enabled"));
     }
-    let issuer = state.config.public_url.host_str().unwrap_or("NM");
+    let issuer = state.config.public_url.host_str().unwrap_or("Paperwing");
     let otpauth_url = otpauth_url(&secret, issuer, &u.email)
         .map_err(|e| ApiError::Internal(anyhow::anyhow!("otpauth url: {e:?}")))?;
     Ok((

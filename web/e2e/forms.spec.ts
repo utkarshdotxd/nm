@@ -25,7 +25,7 @@ const FORWARDED = "x-forwarded-for";
 /**
  * Its own per-IP rate-limit budget: this file posts a form submission to `POST /f/…`, one of the
  * five public routes limited at `PUBLIC_PER_MINUTE` per address. See the
- * `NM_TRUST_PROXY_HEADERS` comment in `support/server.ts`. **One** request of the 60 is spent
+ * `PAPERWING_TRUST_PROXY_HEADERS` comment in `support/server.ts`. **One** request of the 60 is spent
  * against this address; everything else here is the authenticated admin UI, which is limited per
  * workspace and does not touch this budget.
  */

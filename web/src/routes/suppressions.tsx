@@ -74,7 +74,7 @@ export function InstanceSuppressions() {
   return (
     <main className="mx-auto max-w-4xl p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-semibold">NM</h1>
+        <h1 className="text-2xl font-semibold">Paperwing</h1>
         {me.data ? <p>Signed in as {me.data.email}</p> : null}
       </div>
       <p className="mt-4">

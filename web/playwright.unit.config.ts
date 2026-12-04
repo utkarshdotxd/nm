@@ -2,7 +2,7 @@
 
 import { defineConfig, devices } from "@playwright/test";
 
-// Component tests: a real browser, but no database and no `nm` server, so no globalSetup.
+// Component tests: a real browser, but no database and no `paperwing` server, so no globalSetup.
 // Each test file asks for the `app` fixture in e2e/support/app.ts, which builds what it needs.
 export default defineConfig({
   testDir: "src",

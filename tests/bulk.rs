@@ -11,7 +11,7 @@ mod common;
 use axum::http::StatusCode;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::{
+use paperwing::{
     contacts::selection::{MAX_EXCLUDED, MAX_IDS, Selection, Token, issue},
     crypto::tokens::hmac_sha256,
     workspaces::roles::Role,
@@ -491,7 +491,7 @@ async fn the_statement_itself_refuses_an_expired_snapshot(pool: PgPool) {
     // Live: the statement resolves the set, which is what makes the refusal below meaningful.
     // `unsubscribe` against a list nobody is on changes nothing, so only `selected` is read.
     let list = Uuid::now_v7();
-    let live = nm::contacts::selection::unsubscribe(&mut conn, &frozen, &[], list, None)
+    let live = paperwing::contacts::selection::unsubscribe(&mut conn, &frozen, &[], list, None)
         .await
         .unwrap();
     assert_eq!(
@@ -504,7 +504,7 @@ async fn the_statement_itself_refuses_an_expired_snapshot(pool: PgPool) {
         .await
         .unwrap();
     let mut conn = pool.acquire().await.unwrap();
-    let expired = nm::contacts::selection::delete(&mut conn, &frozen, &[])
+    let expired = paperwing::contacts::selection::delete(&mut conn, &frozen, &[])
         .await
         .unwrap();
     assert_eq!(

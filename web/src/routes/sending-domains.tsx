@@ -26,8 +26,8 @@ type Check = components["schemas"]["CheckResult"];
 type UpdateDomain = components["schemas"]["UpdateSendingDomain"];
 
 const SIGNING: Record<Signing, string> = {
-  relay: "The relay signs; NM holds no key",
-  app: "NM signs; you paste a private key",
+  relay: "The relay signs; Paperwing holds no key",
+  app: "Paperwing signs; you paste a private key",
 };
 const CHECKS = [
   ["spf", "SPF"],
@@ -198,7 +198,7 @@ function Page({ ws, canEdit }: { ws: string; canEdit: boolean }) {
                         ) : null}
                       </td>
                       <td className="py-2 pe-3">
-                        {d.signing === "app" ? "NM signs" : "The relay signs"}
+                        {d.signing === "app" ? "Paperwing signs" : "The relay signs"}
                         <div className="text-sm text-fg-muted">
                           Selector {d.dkim_selector}
                         </div>
@@ -525,7 +525,7 @@ function DomainDialog({
                   aria-describedby="sd-key-hint"
                 />
                 <span id="sd-key-hint" className="mt-1 block text-sm text-fg-muted">
-                  NM does not generate keys. Make one on your own machine with this command, then
+                  Paperwing does not generate keys. Make one on your own machine with this command, then
                   paste the contents of the file (an unencrypted RSA key in PEM form). It is stored
                   encrypted and cannot be read back, here or through the API.
                 </span>

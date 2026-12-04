@@ -1,8 +1,8 @@
-# NM — roadmap and status
+# Paperwing — roadmap and status
 
-*As of 27 November 2026. NM is the working name.*
+*As of 27 November 2026. The product was called NM until 2 December 2026, and the repository still says so in places.*
 
-NM is a self-hosted email-marketing platform. It replaces our Interspire installation. It covers
+Paperwing is a self-hosted email-marketing platform. It replaces our Interspire installation. It covers
 contacts and consent, campaigns, automation and an API, and it is built to send at volume with
 deliverability rules enforced by the product rather than left to the operator.
 

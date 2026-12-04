@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-use nm::{
+use paperwing::{
     audit::{self, Actor, AuditEvent, actions},
     http::request_meta::RequestMeta,
 };

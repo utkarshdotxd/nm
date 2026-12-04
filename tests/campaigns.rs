@@ -218,7 +218,7 @@ mod common;
 use axum::http::StatusCode;
 use chrono::{DateTime, Duration, NaiveDate, TimeZone, Utc};
 use common::{PW, TestApp, add_member, create_user, create_workspace};
-use nm::workspaces::roles::Role;
+use paperwing::workspaces::roles::Role;
 use serde_json::{Value, json};
 
 struct Tenant {
@@ -1637,7 +1637,7 @@ async fn resuming_rebuilds_the_rendition_only_when_it_no_longer_passes(pool: PgP
         .unwrap();
     assert_eq!(frozen["from"], "news@mail.example.com");
     // Read back through its guard: the column is what a launch would have written.
-    assert!(nm::campaign::Frozen::from_column(&frozen).is_ok());
+    assert!(paperwing::campaign::Frozen::from_column(&frozen).is_ok());
     // A rendition that still passes is kept as it is, however long it has been paused.
     set_state(&pool, id, "paused").await;
     t.admin

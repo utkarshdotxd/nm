@@ -14,13 +14,13 @@ use tracing_subscriber::EnvFilter;
 
 use crate::config::LogFormat;
 
-/// Filter comes from `NM_LOG` (same syntax as `RUST_LOG`), default `info`.
-/// A set but malformed `NM_LOG` panics at startup rather than being ignored.
+/// Filter comes from `PAPERWING_LOG`, or the old `NM_LOG` (same syntax as `RUST_LOG`), default
+/// `info`. A set but malformed value panics at startup rather than being ignored.
 pub fn init_logging(format: LogFormat) {
-    let spec = match std::env::var("NM_LOG") {
+    let spec = match crate::config::env_var("LOG") {
         Ok(s) => Some(s),
         Err(std::env::VarError::NotPresent) => None,
-        Err(e) => panic!("NM_LOG is not readable: {e}"),
+        Err(e) => panic!("PAPERWING_LOG is not readable: {e}"),
     };
     let builder = tracing_subscriber::fmt().with_env_filter(env_filter(spec.as_deref()));
     match format {
@@ -32,7 +32,9 @@ pub fn init_logging(format: LogFormat) {
 fn env_filter(spec: Option<&str>) -> EnvFilter {
     match spec {
         None => EnvFilter::new("info"),
-        Some(s) => EnvFilter::try_new(s).unwrap_or_else(|e| panic!("invalid NM_LOG {s:?}: {e}")),
+        Some(s) => {
+            EnvFilter::try_new(s).unwrap_or_else(|e| panic!("invalid PAPERWING_LOG {s:?}: {e}"))
+        }
     }
 }
 
@@ -102,12 +104,15 @@ mod tests {
 
     #[test]
     fn valid_spec_is_used() {
-        assert_eq!(env_filter(Some("nm=debug")).to_string(), "nm=debug");
+        assert_eq!(
+            env_filter(Some("paperwing=debug")).to_string(),
+            "paperwing=debug"
+        );
     }
 
     #[test]
-    #[should_panic(expected = "invalid NM_LOG")]
+    #[should_panic(expected = "invalid PAPERWING_LOG")]
     fn malformed_spec_panics() {
-        env_filter(Some("nm=notalevel"));
+        env_filter(Some("paperwing=notalevel"));
     }
 }

@@ -59,7 +59,7 @@ use common::{
     PW, TestApp, add_member, create_user, create_workspace,
     smtp_sink::{AfterData, Script, Sink},
 };
-use nm::{
+use paperwing::{
     campaign::{
         launch::{self, LAUNCH_KIND, LAUNCH_SLICE},
         send::{CampaignWorker, States},

@@ -37,7 +37,7 @@ services:
       context: docker
       dockerfile: dev.Dockerfile
     working_dir: /work
-    # `.env` is how NM_SECRET_KEY reaches the container: compose's own `--env-file` only feeds
+    # `.env` is how PAPERWING_SECRET_KEY (or the old NM_SECRET_KEY) reaches the container: compose's own `--env-file` only feeds
     # variable substitution in this file, never the process environment inside the service.
     # Optional, so a clone that has not run `cp .env.example .env` yet still builds and tests.
     env_file:
@@ -47,7 +47,7 @@ services:
     # never `localhost`.
     environment:
       DATABASE_URL: postgres://nm:nm@postgres:5432/nm
-      NM_DATABASE_URL: postgres://nm:nm@postgres:5432/nm
+      PAPERWING_DATABASE_URL: postgres://nm:nm@postgres:5432/nm
     ports:
       - "8080:8080"
     volumes:

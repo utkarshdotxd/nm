@@ -28,7 +28,8 @@ use crate::{
 };
 
 /// Domain-separation label for the tracking-token key: a tracking token can never be replayed as
-/// an unsubscribe or confirm token, nor those as it.
+/// an unsubscribe or confirm token, nor those as it. `nm` is the product's old name, kept
+/// (ADR 0006): a new label would break every tracked link already mailed.
 pub const TRACK_DOMAIN: &str = "nm:track-token:v1";
 
 /// A transparent 1×1 GIF89a. Every answer the pixel route gives is these bytes.

@@ -84,7 +84,7 @@ test("TOTP enrolment, then sign-in needs a code", async ({ page }) => {
     page.getByRole("button", { name: "Download", exact: true }).click(),
   ]);
   expect(await download.failure()).toBeNull();
-  expect(download.suggestedFilename()).toBe("nm-recovery-codes.txt");
+  expect(download.suggestedFilename()).toBe("paperwing-recovery-codes.txt");
   const saved = await readAll(await download.createReadStream());
   expect(saved.split("\n").filter(Boolean).length).toBe(10);
 

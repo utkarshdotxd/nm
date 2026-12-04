@@ -9,7 +9,7 @@ const DOCS_PATH: &str = "/api/v1/docs";
 
 #[derive(OpenApi)]
 #[openapi(
-    info(title = "NM API"),
+    info(title = "Paperwing API"),
     paths(
         crate::auth::login::login,
         crate::auth::login::logout,

@@ -4,7 +4,7 @@
 //! expectation that matters is a round trip through the exporter's own escaper: a string written
 //! out by hand would only encode this file's reading of the format.
 
-use nm::contacts::{
+use paperwing::contacts::{
     export::{attr_text, escape_in_rust, push_cell},
     import::csv::{split_list_entry, split_multi, split_multi_raw, unescape_cell},
 };

@@ -630,7 +630,7 @@ pub(crate) fn poll_interval() -> Duration {
 /// `Err` refuses to start, `Ok(Some(_))` starts and warns, `Ok(None)` says nothing.
 ///
 /// WHY A WORKER CARES ABOUT A URL'S SCHEME. [`crate::mail::build`] refuses a non-`https`
-/// unsubscribe URL, and `Config::public_url` defaults to `http://localhost:8080`. So `nm all` on
+/// unsubscribe URL, and `Config::public_url` defaults to `http://localhost:8080`. So `paperwing all` on
 /// defaults fails **every** confirmation email. That refusal is right — an `http` unsubscribe
 /// link in a real inbox is a defect, and spec section 5.5's guarantee rests on the link being
 /// ours and safe to click — but what the operator sees is a worker rejecting everything, once per
@@ -647,15 +647,15 @@ fn public_url_check(public_url: &url::Url) -> Result<Option<String>, String> {
     }
     if crate::app::is_local_url(public_url) {
         return Ok(Some(format!(
-            "NM_PUBLIC_URL is {public_url}, which is not https, so every confirmation email will \
+            "PAPERWING_PUBLIC_URL is {public_url}, which is not https, so every confirmation email will \
              be refused: the unsubscribe link this product puts in one must be https. Sending \
-             from this instance needs NM_PUBLIC_URL set to an https origin."
+             from this instance needs PAPERWING_PUBLIC_URL set to an https origin."
         )));
     }
     Err(format!(
-        "NM_PUBLIC_URL is {public_url}, which is not https. Every confirmation email would be \
+        "PAPERWING_PUBLIC_URL is {public_url}, which is not https. Every confirmation email would be \
          refused, because the unsubscribe link in it must be https — this worker would claim rows \
-         and fail all of them. Set NM_PUBLIC_URL to the https origin subscribers reach this \
+         and fail all of them. Set PAPERWING_PUBLIC_URL to the https origin subscribers reach this \
          instance at."
     ))
 }
@@ -704,7 +704,7 @@ pub async fn run_loops(
     );
 }
 
-/// Runs the worker until `shutdown` resolves. `nm worker` and `nm all` both call this; **`nm
+/// Runs the worker until `shutdown` resolves. `paperwing worker` and `paperwing all` both call this; **`paperwing
 /// serve` does not**, which is spec M2a section 5.1: scaling the API must not multiply the send
 /// rate, and an API host's pool must not be drawn down by sending.
 pub async fn run(cfg: Config, shutdown: impl Future<Output = ()>) -> anyhow::Result<()> {
@@ -715,7 +715,7 @@ pub async fn run(cfg: Config, shutdown: impl Future<Output = ()>) -> anyhow::Res
     }
     let pool = db::connect_worker(&cfg).await?;
     // The same `auto_migrate` every other mode honours. An operator who set it does not expect
-    // one mode to ignore it, and `nm worker` on its own is a whole deployment of this product.
+    // one mode to ignore it, and `paperwing worker` on its own is a whole deployment of this product.
     if cfg.auto_migrate {
         db::MIGRATOR.run(&pool).await?;
     }
@@ -778,7 +778,7 @@ mod tests {
         for url in ["http://mail.example.com", "http://203.0.113.10:8080"] {
             let refusal = check(url).expect_err(url);
             assert!(
-                refusal.contains("NM_PUBLIC_URL"),
+                refusal.contains("PAPERWING_PUBLIC_URL"),
                 "the refusal does not name the variable to change: {refusal}"
             );
         }
@@ -792,7 +792,7 @@ mod tests {
             .expect("a developer's instance must still start")
             .expect("and must say why its confirmations will fail");
         assert!(
-            warning.contains("NM_PUBLIC_URL"),
+            warning.contains("PAPERWING_PUBLIC_URL"),
             "the warning does not name the variable: {warning}"
         );
     }
